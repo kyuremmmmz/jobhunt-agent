@@ -2,6 +2,7 @@ import { Agent } from '@mastra/core/agent';
 import { tokenLimiter } from '../tokens/token-limiter';
 import { jobMatchSchema } from '../schemas/job-match';
 import { matchingInstructions } from './matching-instructions';
+import { guardRailNormalizer, promptInjectionGuard } from '../guard/normalizer';
 
 export const jobMatchingAgent = new Agent({
   id: 'job-matching-agent',
@@ -12,4 +13,8 @@ export const jobMatchingAgent = new Agent({
   defaultOptions: {
     structuredOutput: { schema: jobMatchSchema },
   },
+  inputProcessors: [
+    guardRailNormalizer,
+    promptInjectionGuard,
+  ]
 });
