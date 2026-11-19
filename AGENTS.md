@@ -35,8 +35,10 @@ src/
 ├── widgets/    # screen sections
 ├── features/   # user actions (mutations, forms)
 ├── entities/   # job, resume, company, application
-├── shared/     # api/supabase (clients), ui (domain-free kit)
+├── shared/     # api/convex (clients + generated api re-export), ui (domain-free kit)
 └── mastra/     # human-owned — see Ownership
+convex/         # Convex backend (repo root, outside FSD): schema.ts, queries,
+                # mutations, actions; _generated/ is CLI output — never edit
 ```
 
 Imports point down only: `app → views → widgets → features → entities → shared`.
@@ -45,7 +47,39 @@ Imports point down only: `app → views → widgets → features → entities �
   route-only exports (`metadata`, `generateMetadata`, params handling).
 - Private app-layer folders use an underscore (`src/app/_providers/`) so Next
   does not treat them as routes.
-- Supabase clients live once in `src/shared/api/supabase/`; Mastra tools may
-  import them from there.
 - Slices are imported through their `index.ts`. Delete a `.gitkeep` once the
   folder has real files.
+
+## Design system
+
+- `DESIGN.md` (repo root) is the visual source of truth: tokens in its YAML
+  frontmatter, rules in the body, and a copy-paste "Implementation Prompt" at
+  the end. Read it before building or restyling any UI.
+- `.superdesign/` holds the source drafts and screenshots. Where a draft
+  disagrees with `DESIGN.md`, `DESIGN.md` wins.
+- `.impeccable/design.json` is a generated sidecar; regenerate it when
+  `DESIGN.md` changes, never edit it by hand.
+
+## Database — Convex
+
+Convex is the app database. No Supabase/Postgres client in app code. (Mastra's
+own memory/trace storage is configured in `src/mastra/` and is separate.)
+
+- Tables, indexes, and validators live in `convex/schema.ts`. Every Convex
+  function declares `args` (and `returns` where practical) with `v` validators.
+- Data access is a Convex function in `convex/<table>.ts` — `query` for reads,
+  `mutation` for writes, `action` only for external calls (fetch, LLMs). Use
+  `internal*` variants for anything the browser must not call.
+- `src/shared/api/convex/` is the single import point: it re-exports `api`
+  (and `internal`, server-only) from `convex/_generated` and holds the
+  `ConvexHttpClient` for non-React server code. Slices import
+  `@/shared/api/convex`, never `convex/_generated` directly.
+- Client components read with `useQuery` / write with `useMutation` from
+  `convex/react`, inside an entity's or feature's `api/` or `model/` segment.
+  `ConvexProvider` (with `ConvexReactClient`) lives in `src/app/_providers/`.
+- Server components, route handlers, and server actions use `fetchQuery` /
+  `fetchMutation` / `preloadQuery` from `convex/nextjs`.
+- Mastra tools call Convex through the `ConvexHttpClient` in
+  `src/shared/api/convex/`.
+- Env: `NEXT_PUBLIC_CONVEX_URL` (client + server), `CONVEX_DEPLOYMENT` (CLI).
+  `npx convex dev` writes both to `.env.local` and regenerates `_generated/`.

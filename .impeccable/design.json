@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-19T05:39:39+00:00",
+  "title": "Design System: Jobhunt Agent",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Desk Canvas",
+        "canonical": "oklch(97.7% 0.005 275.0)",
+        "tonalRamp": [
+          "#0B0B0D",
+          "#232426",
+          "#3F4043",
+          "#5D5D61",
+          "#7F8083",
+          "#A3A4A8",
+          "#C9CACE",
+          "#EEEEF1"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#242424",
+          "#404040",
+          "#5D5D5D",
+          "#808080",
+          "#A4A4A4",
+          "#CACACA",
+          "#EEEEEE"
+        ]
+      },
+      "surface-subtle": {
+        "role": "neutral",
+        "displayName": "Paper Subtle",
+        "canonical": "oklch(98.8% 0.002 247.8)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#242425",
+          "#3F4041",
+          "#5D5E5E",
+          "#7F8081",
+          "#A4A5A5",
+          "#CACACB",
+          "#EEEEEF"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "oklch(24.5% 0.039 264.4)",
+        "tonalRamp": [
+          "#060B17",
+          "#1D2431",
+          "#354055",
+          "#535E74",
+          "#758098",
+          "#98A5BE",
+          "#BECBE5",
+          "#E7EFFF"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Slate Secondary",
+        "canonical": "oklch(50.4% 0.035 260.6)",
+        "tonalRamp": [
+          "#060B16",
+          "#1D2430",
+          "#354053",
+          "#525E72",
+          "#748196",
+          "#98A5BB",
+          "#BECBE2",
+          "#E6EFFE"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "oklch(54.9% 0.033 268.1)",
+        "tonalRamp": [
+          "#070B15",
+          "#1F242F",
+          "#383F51",
+          "#565D71",
+          "#788094",
+          "#9CA4BA",
+          "#C1CAE1",
+          "#E8EEFE"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(92.7% 0.013 262.4)",
+        "tonalRamp": [
+          "#090B0F",
+          "#222429",
+          "#3C4047",
+          "#5A5E65",
+          "#7C8088",
+          "#A0A5AD",
+          "#C6CBD3",
+          "#EBEFF5"
+        ]
+      },
+      "signal-blue": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "oklch(50.9% 0.198 266.4)",
+        "tonalRamp": [
+          "#010134",
+          "#071565",
+          "#1228A6",
+          "#2A4ECB",
+          "#4974F5",
+          "#7BA1FD",
+          "#B5CAFB",
+          "#E8EFFE"
+        ]
+      },
+      "signal-blue-deep": {
+        "role": "primary",
+        "displayName": "Signal Blue Deep",
+        "canonical": "oklch(44.6% 0.178 266.2)",
+        "tonalRamp": [
+          "#010133",
+          "#08195F",
+          "#152E9C",
+          "#2E52C0",
+          "#4E77E9",
+          "#7CA1FC",
+          "#B3CAFE",
+          "#E7EFFF"
+        ]
+      },
+      "signal-wash": {
+        "role": "primary",
+        "displayName": "Signal Wash",
+        "canonical": "oklch(96.1% 0.018 269.1)",
+        "tonalRamp": [
+          "#090B11",
+          "#21242A",
+          "#3C404A",
+          "#595D68",
+          "#7C808C",
+          "#A0A4B0",
+          "#C5CAD7",
+          "#EBEEF7"
+        ]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Success",
+        "canonical": "oklch(48.7% 0.097 158.8)",
+        "tonalRamp": [
+          "#000F06",
+          "#022C19",
+          "#064C2F",
+          "#1E6E49",
+          "#47926B",
+          "#6CB78E",
+          "#92DEB4",
+          "#C9FDDE"
+        ]
+      },
+      "success-wash": {
+        "role": "semantic",
+        "displayName": "Success Wash",
+        "canonical": "oklch(96.7% 0.013 159.9)",
+        "tonalRamp": [
+          "#080C0A",
+          "#202522",
+          "#3A423D",
+          "#58605B",
+          "#7A837D",
+          "#9EA7A2",
+          "#C4CDC7",
+          "#E9F0EC"
+        ]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Warning",
+        "canonical": "oklch(50.9% 0.102 70.6)",
+        "tonalRamp": [
+          "#140800",
+          "#351E00",
+          "#5A3700",
+          "#815204",
+          "#A77534",
+          "#CD995A",
+          "#F5BF7F",
+          "#FFEBD5"
+        ]
+      },
+      "warning-wash": {
+        "role": "semantic",
+        "displayName": "Warning Wash",
+        "canonical": "oklch(97.6% 0.023 82.1)",
+        "tonalRamp": [
+          "#0F0B04",
+          "#28231B",
+          "#463F32",
+          "#645D4F",
+          "#877F71",
+          "#ACA495",
+          "#D2C9BA",
+          "#F4EEE3"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Danger",
+        "canonical": "oklch(50.4% 0.179 20.7)",
+        "tonalRamp": [
+          "#1E0002",
+          "#48040E",
+          "#790C1D",
+          "#AC182E",
+          "#D64750",
+          "#FB7477",
+          "#FDB5B3",
+          "#FEE9E8"
+        ]
+      },
+      "danger-wash": {
+        "role": "semantic",
+        "displayName": "Danger Wash",
+        "canonical": "oklch(96.7% 0.016 8.2)",
+        "tonalRamp": [
+          "#10090A",
+          "#292223",
+          "#483C3E",
+          "#665A5C",
+          "#8A7C7E",
+          "#AEA1A2",
+          "#D5C6C8",
+          "#F6EBED"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page title, one per page."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Stat-card counts, tabular."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Panel/section titles, match scores."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Role names and list item titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, buttons, inputs, nav."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Metadata, badges, chips, captions."
+      },
+      "overline": {
+        "displayName": "Overline",
+        "purpose": "Small uppercase group labels only; never status."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "IDs, code, tool output."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-rest",
+        "value": "0 4px 16px rgba(36, 45, 76, 0.035)",
+        "purpose": "Every card and panel on the canvas."
+      },
+      {
+        "name": "popover",
+        "value": "0 8px 24px rgba(23, 32, 51, 0.10)",
+        "purpose": "Menus, tooltips, sheets, dialogs."
+      },
+      {
+        "name": "composer",
+        "value": "0 4px 12px rgba(0, 0, 0, 0.02)",
+        "purpose": "Chat composer only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "150ms ease-out",
+        "purpose": "Color, background, opacity on hover/focus/select."
+      },
+      {
+        "name": "panel-reveal",
+        "value": "180ms ease-out",
+        "purpose": "Disclosures, sheets, popovers (opacity only under reduced motion)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "<768px"
+      },
+      {
+        "name": "tablet",
+        "value": "768px"
+      },
+      {
+        "name": "desktop",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one key action per view (Find matches, Prepare application).",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>Find matches</button>",
+      "css": ".ds-btn-primary{font-family:Geist,ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:8px;background:#3157D5;color:#fff;font-size:14px;font-weight:500;cursor:pointer;transition:background-color 150ms ease-out}.ds-btn-primary:hover{background:#2647B5}.ds-btn-primary:focus-visible{outline:2px solid #3157D5;outline-offset:2px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action: Update status, Filters, quick actions.",
+      "html": "<button class=\"ds-btn-secondary\">Update status</button>",
+      "css": ".ds-btn-secondary{font-family:Geist,ui-sans-serif,system-ui,sans-serif;height:40px;padding:0 16px;border:1px solid #E2E7F0;border-radius:8px;background:#fff;color:#172033;font-size:14px;font-weight:500;cursor:pointer;transition:background-color 150ms ease-out}.ds-btn-secondary:hover{background:#FAFBFC}.ds-btn-secondary:focus-visible{outline:2px solid #3157D5;outline-offset:2px;}"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Paper field with hairline stroke and leading icon.",
+      "html": "<label class=\"ds-input\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#697185\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input placeholder=\"Job title, keyword, or company\" aria-label=\"Search jobs\"></label>",
+      "css": ".ds-input{font-family:Geist,ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;gap:8px;width:320px;height:40px;padding:0 12px;border:1px solid #E2E7F0;border-radius:8px;background:#fff}.ds-input input{border:0;outline:0;flex:1;font:inherit;font-size:14px;color:#172033;background:transparent}.ds-input input::placeholder{color:#697185}.ds-input:focus-within{border-color:#3157D5;outline:2px solid #3157D5;outline-offset:2px;}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Muted items; active gets Signal Wash fill and Signal Blue text.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-item\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>Dashboard</a><a href=\"#\" class=\"ds-nav-item\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/></svg>Jobs</a><a href=\"#\" class=\"ds-nav-item\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/></svg>AI assistant</a></nav>",
+      "css": ".ds-nav{font-family:Geist,ui-sans-serif,system-ui,sans-serif;display:grid;gap:4px;width:200px;padding:16px;background:#fff;border:1px solid #E2E7F0}.ds-nav-item{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:8px;color:#596579;font-size:14px;text-decoration:none;transition:background-color 150ms ease-out}.ds-nav-item:hover{background:#FAFBFC}.ds-nav-item[aria-current=page]{background:#EDF2FF;color:#3157D5;font-weight:500}.ds-nav-item:focus-visible{outline:2px solid #3157D5;outline-offset:2px;}"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Sentence-case pills; semantic tone only for status.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge ds-success\">Eligible</span><span class=\"ds-badge ds-warning\">Potentially eligible</span><span class=\"ds-badge ds-danger\">Not eligible</span><span class=\"ds-badge ds-info\">Applied</span><span class=\"ds-badge ds-neutral\">Saved</span></div>",
+      "css": ".ds-badges{font-family:Geist,ui-sans-serif,system-ui,sans-serif;display:flex;gap:8px;flex-wrap:wrap}.ds-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;font-size:12px;line-height:18px;font-weight:500}.ds-success{background:#EDF7F1;color:#21704B}.ds-warning{background:#FFF6E6;color:#8A5A13}.ds-danger{background:#FFF0F2;color:#B42335}.ds-info{background:#EDF2FF;color:#2647B5}.ds-neutral{background:#FAFBFC;color:#596579;box-shadow:inset 0 0 0 1px #E2E7F0}"
+    },
+    {
+      "name": "Stat Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Quiet label, tabular metric, short honest caption.",
+      "html": "<div class=\"ds-stat\"><p class=\"ds-stat-label\">Matches to review</p><p class=\"ds-stat-row\"><span class=\"ds-stat-num\">24</span><span class=\"ds-stat-cap\">+4 today</span></p></div>",
+      "css": ".ds-stat{font-family:Geist,ui-sans-serif,system-ui,sans-serif;width:260px;padding:20px;background:#fff;border:1px solid #E2E7F0;border-radius:12px;box-shadow:0 4px 16px rgba(36,45,76,.035)}.ds-stat-label{margin:0 0 12px;font-size:13px;color:#596579;font-weight:500}.ds-stat-row{margin:0;display:flex;align-items:baseline;gap:8px}.ds-stat-num{font-size:30px;line-height:36px;font-weight:650;color:#172033;font-variant-numeric:tabular-nums}.ds-stat-cap{font-size:12px;color:#21704B;font-weight:500}"
+    },
+    {
+      "name": "Job Match Row",
+      "kind": "custom",
+      "refersTo": "match-score",
+      "description": "Signature row: role, metadata, blue score separate from eligibility.",
+      "html": "<article class=\"ds-match\"><div class=\"ds-match-icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#596579\" stroke-width=\"2\"><rect x=\"4\" y=\"2\" width=\"16\" height=\"20\" rx=\"2\"/><path d=\"M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01\"/></svg></div><div class=\"ds-match-main\"><h3>Senior Frontend Engineer</h3><p>Northstar Labs · Remote · Salary not provided</p></div><div class=\"ds-match-score\"><strong>92%</strong><span>match</span></div><span class=\"ds-match-badge\">Eligible</span><a href=\"#\" class=\"ds-match-link\">View match</a></article>",
+      "css": ".ds-match{font-family:Geist,ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;gap:16px;width:640px;padding:16px 20px;background:#fff;border:1px solid #E2E7F0;border-radius:12px;box-shadow:0 4px 16px rgba(36,45,76,.035);transition:border-color 150ms ease-out}.ds-match:hover{border-color:#C7D6FA}.ds-match-icon{width:40px;height:40px;display:grid;place-items:center;background:#FAFBFC;border:1px solid #E2E7F0;border-radius:8px}.ds-match-main{flex:1}.ds-match-main h3{margin:0;font-size:15px;line-height:22px;font-weight:600;color:#172033}.ds-match-main p{margin:2px 0 0;font-size:12px;line-height:18px;color:#596579}.ds-match-score{display:grid;justify-items:end}.ds-match-score strong{font-size:18px;line-height:26px;font-weight:600;color:#3157D5;font-variant-numeric:tabular-nums}.ds-match-score span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#596579}.ds-match-badge{padding:2px 8px;border-radius:9999px;font-size:12px;font-weight:500;background:#EDF7F1;color:#21704B}.ds-match-link{font-size:14px;font-weight:500;color:#3157D5;text-decoration:none}.ds-match-link:hover{text-decoration:underline}.ds-match-link:focus-visible{outline:2px solid #3157D5;outline-offset:2px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Recruiter",
+    "overview": "A capable recruiter has already done the legwork and laid it out on a clean desk: the best roles first, each with a plain verdict, the next step obvious. The interface never shouts. It is a cool-gray canvas holding white panels, dark slate ink, and one confident blue that only shows up where the user's attention earns it: the active page, the one key action, the match score.\n\nDensity is moderate. Lists are scannable at a glance (role, company, arrangement, pay, score, verdict on one or two lines). Detail lives one click away in a side panel, never crammed into the row. The AI is a colleague in the margin, not the centerpiece: it suggests drafts and next steps in plain language, and every suggestion is labeled as something for the user to review.\n\nExpression lives in precision, not decoration: tabular numerals, honest labels (\"Salary not provided\", never a blank), tight hairlines, and restraint with color.",
+    "keyCharacteristics": [
+      "Cool-gray canvas, white surfaces, 1px hairline borders, near-invisible ambient shadow.",
+      "A single accent (Signal Blue) with semantic tints reserved for status.",
+      "Geist throughout; 12px is the floor for any text.",
+      "Sidebar + top bar shell on desktop; top bar + bottom tab bar on mobile.",
+      "List → detail split for anything the agent analyzed (jobs, applications).",
+      "Sentence case everywhere; uppercase only for the small overline label style."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Signal Blue appears on at most one filled button per view. Everything else blue is text, a thin fill (progress, score), or a wash. If two filled blue buttons are visible at once, demote one to secondary.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status-Only Semantics Rule",
+        "body": "Green, amber, and red never decorate. They appear only on a status badge, a validation message, or a skill-gap chip, always paired with a text label (and an icon where space allows).",
+        "section": "colors"
+      },
+      {
+        "name": "The Score Is Not a Verdict Rule",
+        "body": "Match score (blue number) and eligibility (semantic badge) are always shown as two separate things. A high score never implies eligibility.",
+        "section": "colors"
+      },
+      {
+        "name": "The 12px Floor Rule",
+        "body": "No text below 12px, anywhere, including badges and chart labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Buttons, badges, statuses, tabs, and headings use sentence case (\"Interviewing\", \"Demo data\", \"Prepare application\"). The Overline style is the only uppercase in the system, and it is never used for status.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Counts, percentages, salaries, and dates use tabular numerals so columns and stat cards don't jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Border Carries It Rule",
+        "body": "Every surface on the canvas has a 1px Hairline border. Shadow never replaces the border, and no shadow is darker than the Popover value.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep Signal Blue (#3157D5) to one filled button per view, plus scores, links, and the active nav item (The One Blue Rule).",
+      "Do give every card and panel a 1px Hairline (#E2E7F0) border plus the Card rest shadow; corners 12px (cards) or 14px (panels).",
+      "Do show match score and eligibility as two separate elements, and render missing criterion data as \"Not enough information\".",
+      "Do label sample content with the \"Demo data\" tag until it is wired to real data.",
+      "Do use sentence case for every badge, button, tab, and status.",
+      "Do keep text ≥12px and use tabular numerals for counts, scores, and dates.",
+      "Do give icon-only buttons an `aria-label`, keep a visible 2px focus ring, and never encode status by color alone.",
+      "Do use fictional companies and generic avatars (initials) in previews."
+    ],
+    "donts": [
+      "Don't use purple or multi-stop gradients, glassmorphism, photography, or ornamental charts.",
+      "Don't add a second accent color or a second typeface.",
+      "Don't use uppercase status pills (the old \"INTERVIEWING\" style is retired); uppercase is only for the Overline group labels.",
+      "Don't put a filled semantic color on anything that isn't a status.",
+      "Don't add sparklines, growth arrows, or trend claims without real data.",
+      "Don't let the AI claim it applied, submitted, or guaranteed anything. Suggestions are drafts for review.",
+      "Don't ship dark mode yet; this system is light-only until a dark palette is designed."
+    ]
+  }
+}

@@ -1,9 +1,8 @@
 'use client'
 
 import '@/app/globals.css'
-import { useEffect, useState } from 'react'
-import { DefaultChatTransport, ToolUIPart } from 'ai'
-import { useChat } from '@ai-sdk/react'
+
+import {  ToolUIPart } from 'ai'
 
 import {
   PromptInput,
@@ -20,31 +19,10 @@ import {
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message'
 
 import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from '@/components/ai-elements/tool'
+import useChatbot from './_hooks/useChatbot'
 
 function Chat() {
-  const [input, setInput] = useState<string>('')
-
-  const { messages, setMessages, sendMessage, status } = useChat({
-    transport: new DefaultChatTransport({
-      api: '/api/chat',
-    }),
-  })
-
-  useEffect(() => {
-    const fetchMessages = async () => {
-      const res = await fetch('/api/chat')
-      const data = await res.json()
-      setMessages([...data])
-    }
-    fetchMessages()
-  }, [setMessages])
-
-  const handleSubmit = async () => {
-    if (!input.trim()) return
-
-    sendMessage({ text: input })
-    setInput('')
-  }
+  const { input, setInput, messages, handleSubmit, status } = useChatbot()
 
   return (
     <div className="relative size-full h-screen w-full p-6">
