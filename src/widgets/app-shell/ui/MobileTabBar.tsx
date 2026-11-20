@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { PRIMARY_NAV, useActiveNav } from '../model/navigation';
+import { PRIMARY_NAV } from '../config/navigation';
+import { useActiveNav } from '../hooks/useActiveNav';
 
 export function MobileTabBar() {
   const { isActive } = useActiveNav();

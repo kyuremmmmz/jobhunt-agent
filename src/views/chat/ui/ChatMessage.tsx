@@ -1,0 +1,41 @@
+import type { UIMessage } from 'ai';
+import { MessageResponse } from '@/components/ai-elements/message';
+import { AssistantAvatar } from '@/shared/ui';
+import { groupMessageParts } from '../lib/groupMessageParts';
+import { ToolActivity } from './ToolActivity';
+
+type ChatMessageProps = {
+  message: UIMessage;
+  isStreaming: boolean;
+};
+
+export function ChatMessage({ message, isStreaming }: ChatMessageProps) {
+  const blocks = groupMessageParts(message);
+  if (blocks.length === 0) return null;
+
+  if (message.role === 'user') {
+    return (
+      <div className="ml-auto max-w-[85%] rounded-panel border bg-surface-subtle px-4 py-3 text-sm/[22px] whitespace-pre-wrap">
+        {blocks.map((block) => (block.kind === 'text' ? <p key={block.key}>{block.text}</p> : null))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-3">
+      <AssistantAvatar />
+      <div className="flex min-w-0 max-w-[70ch] flex-1 flex-col gap-3 pt-1 text-sm/[22px]">
+        <span className="sr-only">Assistant:</span>
+        {blocks.map((block) =>
+          block.kind === 'text' ? (
+            <MessageResponse key={block.key} isAnimating={isStreaming}>
+              {block.text}
+            </MessageResponse>
+          ) : (
+            <ToolActivity key={block.key} parts={block.parts} />
+          ),
+        )}
+      </div>
+    </div>
+  );
+}

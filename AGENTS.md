@@ -49,6 +49,9 @@ Imports point down only: `app → views → widgets → features → entities �
   does not treat them as routes.
 - Slices are imported through their `index.ts`. Delete a `.gitkeep` once the
   folder has real files.
+- Segments: `ui/` components, `hooks/` every `use*` hook, `lib/` pure
+  functions, `config/` constants and demo data, `model/` types only. Hooks
+  never go in `model/`.
 
 ## Design system
 
@@ -75,7 +78,7 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
   `ConvexHttpClient` for non-React server code. Slices import
   `@/shared/api/convex`, never `convex/_generated` directly.
 - Client components read with `useQuery` / write with `useMutation` from
-  `convex/react`, inside an entity's or feature's `api/` or `model/` segment.
+  `convex/react`, inside an entity's or feature's `hooks/` segment.
   `ConvexProvider` (with `ConvexReactClient`) lives in `src/app/_providers/`.
 - Server components, route handlers, and server actions use `fetchQuery` /
   `fetchMutation` / `preloadQuery` from `convex/nextjs`.

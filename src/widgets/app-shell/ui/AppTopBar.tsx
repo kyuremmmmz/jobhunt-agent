@@ -1,9 +1,10 @@
 'use client';
 
-import { Bell, ChevronRight, Search, UserRound } from 'lucide-react';
+import { Bell, ChevronRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useActiveNav } from '../model/navigation';
+import { useActiveNav } from '../hooks/useActiveNav';
+import { AccountMenu } from './AccountMenu';
 import { Wordmark } from './Wordmark';
 
 export function AppTopBar() {
@@ -33,9 +34,7 @@ export function AppTopBar() {
         <Button variant="ghost" size="icon-lg" aria-label="Notifications">
           <Bell className="size-5" aria-hidden />
         </Button>
-        <span className="hidden size-8 place-items-center rounded-full bg-accent text-accent-foreground sm:grid" aria-label="Account" role="img">
-          <UserRound className="size-4" aria-hidden />
-        </span>
+        <AccountMenu />
       </div>
     </header>
   );

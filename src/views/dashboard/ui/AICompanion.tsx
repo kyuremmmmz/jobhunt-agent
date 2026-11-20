@@ -1,8 +1,8 @@
 'use client';
 
-import { ArrowRight, Sparkles } from 'lucide-react';
-import { Panel } from '@/shared/ui';
-import { useCompanionDraft } from '../model/useCompanionDraft';
+import { ArrowRight } from 'lucide-react';
+import { AssistantAvatar, Panel } from '@/shared/ui';
+import { useCompanionDraft } from '../hooks/useCompanionDraft';
 import { CompanionComposer } from './CompanionComposer';
 
 type AICompanionProps = {
@@ -18,11 +18,7 @@ export function AICompanion({ tip, quickActions, className }: AICompanionProps) 
     <Panel
       title="AI companion"
       className={className}
-      icon={
-        <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
-          <Sparkles className="size-4" aria-hidden />
-        </span>
-      }
+      icon={<AssistantAvatar className="size-7" />}
     >
       <div className="flex flex-1 flex-col gap-6 p-5 sm:p-6">
         <p className="max-w-[70ch] rounded-card bg-accent p-4 text-sm/[22px] text-accent-foreground">{tip}</p>

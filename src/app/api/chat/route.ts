@@ -4,14 +4,16 @@ import { createUIMessageStreamResponse } from 'ai'
 import { mastra } from '@/mastra'
 import { NextResponse } from 'next/server'
 
+// Registry key from src/mastra/index.ts; used by both the stream and the history load.
+const AGENT_ID = 'jobMatchingAgent'
 const THREAD_ID = 'example-user-id'
-const RESOURCE_ID = 'weather-chat'
+const RESOURCE_ID = 'jobhunt-chat'
 
 export async function POST(req: Request) {
   const params = await req.json()
   const stream = await handleChatStream({
     mastra,
-    agentId: 'weather-agent',
+    agentId: AGENT_ID,
     version: 'v7',
     params: {
       ...params,
@@ -26,7 +28,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
-  const memory = await mastra.getAgentById('weather-agent').getMemory()
+  const memory = await mastra.getAgentById(AGENT_ID).getMemory()
   let response = null
 
   try {

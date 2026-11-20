@@ -22,3 +22,17 @@ export type Interview = {
   endsAt: string;
   timeZone: string;
 };
+
+export type ChecklistItem = { id: string; label: string; done: boolean };
+
+export type TimelineEvent = { id: string; label: string; at: string };
+
+export type ApplicationDetail = ApplicationSummary & {
+  /** null until the user has actually applied. */
+  appliedAt: string | null;
+  nextAction: { label: string; dueAt: string | null } | null;
+  interview: (Interview & { meetingUrl: string | null }) | null;
+  checklist: ChecklistItem[];
+  /** Newest first. */
+  timeline: TimelineEvent[];
+};

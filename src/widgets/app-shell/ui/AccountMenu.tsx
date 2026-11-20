@@ -1,0 +1,40 @@
+'use client';
+
+import Link from 'next/link';
+import { UserRound } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { SECONDARY_NAV } from '../config/navigation';
+
+export function AccountMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Account menu"
+        className="grid size-10 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <span className="grid size-8 place-items-center rounded-full bg-accent text-accent-foreground">
+          <UserRound className="size-4" aria-hidden />
+        </span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Account</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {SECONDARY_NAV.map(({ href, label, icon: Icon }) => (
+          <DropdownMenuItem key={href} asChild className="h-10">
+            <Link href={href}>
+              <Icon aria-hidden />
+              {label}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
