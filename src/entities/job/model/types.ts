@@ -31,3 +31,16 @@ export type JobMatchDetail = JobMatchSummary & {
   missingRequiredSkills: string[];
   missingPreferredSkills: string[];
 };
+
+// Output of the assistant's matchJob tool (jobMatchSchema); only the fields the UI shows.
+export type JobMatchResult = {
+  jobId: string;
+  matchScore: number;
+  eligibility: Eligibility;
+  confidence: Confidence;
+  criteria: MatchCriteria;
+  matchedSkills: string[];
+  missingRequiredSkills: string[];
+  missingPreferredSkills: string[];
+  applicationReadiness: { clarificationsNeeded: string[] };
+};

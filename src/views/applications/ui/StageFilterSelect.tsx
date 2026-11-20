@@ -7,9 +7,14 @@ type StageFilterSelectProps = {
   onChange: (value: StageFilter) => void;
 };
 
+const STAGE_FILTER_ITEMS = [
+  { value: 'ALL', label: 'All statuses' },
+  ...APPLICATION_STAGES.map((stage) => ({ value: stage, label: stageLabel(stage) })),
+];
+
 export function StageFilterSelect({ value, onChange }: StageFilterSelectProps) {
   return (
-    <Select value={value} onValueChange={(next) => (next === 'ALL' || isApplicationStage(next)) && onChange(next)}>
+    <Select items={STAGE_FILTER_ITEMS} value={value} onValueChange={(next) => next !== null && (next === 'ALL' || isApplicationStage(next)) && onChange(next)}>
       <SelectTrigger aria-label="Filter by status" className="h-10 min-w-40 bg-card">
         <SelectValue />
       </SelectTrigger>

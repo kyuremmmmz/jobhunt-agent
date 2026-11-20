@@ -5,8 +5,8 @@ import { mastra } from '@/mastra'
 import { NextResponse } from 'next/server'
 
 // Registry key from src/mastra/index.ts; used by both the stream and the history load.
-const AGENT_ID = 'jobMatchingAgent'
-const THREAD_ID = 'example-user-id'
+const AGENT_ID = 'assistantAgent'
+const THREAD_ID = 'assistant-thread'
 const RESOURCE_ID = 'jobhunt-chat'
 
 export async function POST(req: Request) {

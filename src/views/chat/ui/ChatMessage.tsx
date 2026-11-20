@@ -1,5 +1,6 @@
 import type { UIMessage } from 'ai';
 import { MessageResponse } from '@/components/ai-elements/message';
+import { JobMatchResultCard } from '@/entities/job';
 import { AssistantAvatar } from '@/shared/ui';
 import { groupMessageParts } from '../lib/groupMessageParts';
 import { ToolActivity } from './ToolActivity';
@@ -26,15 +27,17 @@ export function ChatMessage({ message, isStreaming }: ChatMessageProps) {
       <AssistantAvatar />
       <div className="flex min-w-0 max-w-[70ch] flex-1 flex-col gap-3 pt-1 text-sm/[22px]">
         <span className="sr-only">Assistant:</span>
-        {blocks.map((block) =>
-          block.kind === 'text' ? (
-            <MessageResponse key={block.key} isAnimating={isStreaming}>
-              {block.text}
-            </MessageResponse>
-          ) : (
-            <ToolActivity key={block.key} parts={block.parts} />
-          ),
-        )}
+        {blocks.map((block) => {
+          if (block.kind === 'text') {
+            return (
+              <MessageResponse key={block.key} isAnimating={isStreaming}>
+                {block.text}
+              </MessageResponse>
+            );
+          }
+          if (block.kind === 'match') return <JobMatchResultCard key={block.key} result={block.result} />;
+          return <ToolActivity key={block.key} parts={block.parts} />;
+        })}
       </div>
     </div>
   );

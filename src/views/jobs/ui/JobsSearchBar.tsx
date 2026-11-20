@@ -28,20 +28,20 @@ export function JobsSearchBar({ search }: { search: JobsBrowserState['search'] }
         <input type="search" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country, or remote" className={FIELD} />
       </label>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="lg">
-            <SlidersHorizontal data-icon="inline-start" aria-hidden />
-            Filters{activeFilters > 0 && <span className="text-primary tabular-nums"> · {activeFilters}</span>}
-          </Button>
+        <DropdownMenuTrigger render={<Button variant="outline" size="lg" />}>
+          <SlidersHorizontal data-icon="inline-start" aria-hidden />
+          Filters{activeFilters > 0 && <span className="text-primary tabular-nums"> · {activeFilters}</span>}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuCheckboxItem
+            value="eligible-only"
             checked={filters.eligibleOnly}
             onCheckedChange={(checked) => setFilters({ ...filters, eligibleOnly: checked })}
           >
             Eligible only
           </DropdownMenuCheckboxItem>
           <DropdownMenuCheckboxItem
+            value="remote-only"
             checked={filters.remoteOnly}
             onCheckedChange={(checked) => setFilters({ ...filters, remoteOnly: checked })}
           >

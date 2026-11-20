@@ -7,11 +7,12 @@ import { MastraCompositeStore } from '@mastra/core/storage';
 import { Observability, MastraStorageExporter, MastraPlatformExporter, SensitiveDataFilter } from '@mastra/observability';
 import { weatherWorkflow } from './workflows/weather-workflow';
 import { jobMatchingAgent } from './agents/matching-agent';
+import { assistantAgent } from './agents/assistant-agent';
 
 
 export const mastra = new Mastra({
   workflows: { weatherWorkflow },
-  agents: {  jobMatchingAgent },
+  agents: { jobMatchingAgent, assistantAgent },
   storage: new MastraCompositeStore({
     id: 'composite-storage',
     default: new LibSQLStore({

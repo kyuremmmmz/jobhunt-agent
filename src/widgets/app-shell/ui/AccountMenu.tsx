@@ -5,6 +5,7 @@ import { UserRound } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -24,16 +25,16 @@ export function AccountMenu() {
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Account</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {SECONDARY_NAV.map(({ href, label, icon: Icon }) => (
-          <DropdownMenuItem key={href} asChild className="h-10">
-            <Link href={href}>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">Account</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {SECONDARY_NAV.map(({ href, label, icon: Icon }) => (
+            <DropdownMenuItem key={href} render={<Link href={href} />} className="h-10">
               <Icon aria-hidden />
               {label}
-            </Link>
-          </DropdownMenuItem>
-        ))}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

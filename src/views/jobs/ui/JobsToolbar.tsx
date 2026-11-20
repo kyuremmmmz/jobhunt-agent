@@ -18,6 +18,11 @@ const TABS: { id: JobsTab; label: string }[] = [
   { id: 'saved', label: 'Saved' },
 ];
 
+const SORT_ITEMS = [
+  { value: 'match', label: 'Highest match' },
+  { value: 'company', label: 'Company A–Z' },
+];
+
 export function JobsToolbar({ view, counts, resultCount }: JobsToolbarProps) {
   return (
     <div className="flex flex-col-reverse gap-2 border-b sm:flex-row sm:items-end sm:justify-between sm:gap-6">
@@ -46,7 +51,7 @@ export function JobsToolbar({ view, counts, resultCount }: JobsToolbarProps) {
         <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
           {resultCount} shown
         </p>
-        <Select value={view.sort} onValueChange={(value) => isSort(value) && view.setSort(value)}>
+        <Select items={SORT_ITEMS} value={view.sort} onValueChange={(value) => value !== null && isSort(value) && view.setSort(value)}>
           <SelectTrigger aria-label="Sort by" className="h-9 border-0 shadow-none">
             <span className="text-muted-foreground">Sort:</span>
             <SelectValue />

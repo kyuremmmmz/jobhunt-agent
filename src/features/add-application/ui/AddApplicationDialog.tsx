@@ -16,16 +16,16 @@ import { APPLICATION_STAGES, isApplicationStage, stageLabel } from '@/entities/a
 import { useAddApplicationForm, type NewApplication } from '../hooks/useAddApplicationForm';
 import { FormField } from '@/shared/ui';
 
+const STAGE_ITEMS = APPLICATION_STAGES.map((stage) => ({ value: stage, label: stageLabel(stage) }));
+
 export function AddApplicationDialog({ onAdd }: { onAdd: (application: NewApplication) => void }) {
   const form = useAddApplicationForm(onAdd);
 
   return (
     <Dialog open={form.isOpen} onOpenChange={form.openChange}>
-      <DialogTrigger asChild>
-        <Button size="lg">
-          <Plus data-icon="inline-start" aria-hidden />
-          Add application
-        </Button>
+      <DialogTrigger render={<Button size="lg" />}>
+        <Plus data-icon="inline-start" aria-hidden />
+        Add application
       </DialogTrigger>
       <DialogContent className="p-6 sm:max-w-md">
         <form
@@ -46,7 +46,11 @@ export function AddApplicationDialog({ onAdd }: { onAdd: (application: NewApplic
             <label htmlFor="new-stage" className="text-sm font-medium">
               Status
             </label>
-            <Select value={form.values.stage} onValueChange={(value) => isApplicationStage(value) && form.setField('stage', value)}>
+            <Select
+              items={STAGE_ITEMS}
+              value={form.values.stage}
+              onValueChange={(value) => typeof value === 'string' && isApplicationStage(value) && form.setField('stage', value)}
+            >
               <SelectTrigger id="new-stage" className="h-10 w-full">
                 <SelectValue />
               </SelectTrigger>

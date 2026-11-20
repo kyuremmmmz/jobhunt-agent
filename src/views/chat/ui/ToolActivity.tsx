@@ -16,7 +16,7 @@ export function ToolActivity({ parts }: { parts: ToolPart[] }) {
   return (
     <Collapsible className="group">
       <CollapsibleTrigger className="flex min-h-8 items-center gap-1.5 rounded-md text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground">
-        <ChevronRight className="size-3.5 transition-transform duration-150 group-data-[state=open]:rotate-90" aria-hidden />
+        <ChevronRight className="size-3.5 transition-transform duration-150 group-data-open:rotate-90 motion-reduce:transition-none" aria-hidden />
         {stepsLabel(parts)}
       </CollapsibleTrigger>
       <CollapsibleContent>

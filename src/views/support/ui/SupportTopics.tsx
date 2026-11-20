@@ -6,7 +6,7 @@ import { SUPPORT_TOPICS } from '../config/supportTopics';
 export function SupportTopics() {
   return (
     <Panel title="Common questions">
-      <Accordion type="single" collapsible defaultValue={SUPPORT_TOPICS[0].id} className="px-5 sm:px-6">
+      <Accordion collapsible defaultValue={[SUPPORT_TOPICS[0].id]} className="px-5 sm:px-6">
         {SUPPORT_TOPICS.map(({ id, question, answer, link }) => (
           <AccordionItem key={id} value={id}>
             <AccordionTrigger className="min-h-14 items-center py-3 text-[15px] hover:no-underline">{question}</AccordionTrigger>

@@ -1,12 +1,25 @@
-import { isTextUIPart, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai';
+import { getToolName, isTextUIPart, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai';
+import { isJobMatchResult, type JobMatchResult } from '@/entities/job';
 
 export type ToolPart = ToolUIPart | DynamicToolUIPart;
 
 export type MessageBlock =
   | { kind: 'text'; key: string; text: string }
-  | { kind: 'tools'; key: string; parts: ToolPart[] };
+  | { kind: 'tools'; key: string; parts: ToolPart[] }
+  | { kind: 'match'; key: string; result: JobMatchResult };
 
-/** Collapses consecutive tool calls into one "steps" block; drops parts the UI doesn't render. */
+// Key under which the assistant agent registers the match tool (src/mastra/agents/assistant-agent.ts).
+const MATCH_TOOL = 'matchJob';
+
+function matchResultOf(part: ToolPart): JobMatchResult | null {
+  if (getToolName(part) !== MATCH_TOOL || part.state !== 'output-available') return null;
+  return isJobMatchResult(part.output) ? part.output : null;
+}
+
+/**
+ * Collapses consecutive tool calls into one "steps" block, turns finished job matches into a card,
+ * and drops parts the UI doesn't render.
+ */
 export function groupMessageParts(message: UIMessage): MessageBlock[] {
   return message.parts.reduce<MessageBlock[]>((blocks, part, index) => {
     const key = `${message.id}-${index}`;
@@ -14,6 +27,8 @@ export function groupMessageParts(message: UIMessage): MessageBlock[] {
       return part.text.trim() ? [...blocks, { kind: 'text', key, text: part.text }] : blocks;
     }
     if (!isToolUIPart(part)) return blocks;
+    const result = matchResultOf(part);
+    if (result) return [...blocks, { kind: 'match', key, result }];
     const last = blocks.at(-1);
     if (last?.kind !== 'tools') return [...blocks, { kind: 'tools', key, parts: [part] }];
     return [...blocks.slice(0, -1), { ...last, parts: [...last.parts, part] }];

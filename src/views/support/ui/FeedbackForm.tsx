@@ -39,7 +39,7 @@ export function FeedbackForm() {
           <label htmlFor="feedback-topic" className="text-sm font-medium">
             Topic
           </label>
-          <Select value={form.topic} onValueChange={(value) => isFeedbackTopic(value) && form.setTopic(value)}>
+          <Select items={[...FEEDBACK_TOPICS]} value={form.topic} onValueChange={(value) => value !== null && isFeedbackTopic(value) && form.setTopic(value)}>
             <SelectTrigger id="feedback-topic" className="h-10 w-full">
               <SelectValue />
             </SelectTrigger>

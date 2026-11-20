@@ -18,7 +18,7 @@ import { math } from "@streamdown/math";
 import { mermaid } from "@streamdown/mermaid";
 import type { UIMessage } from "ai";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import type { ComponentProps, HTMLAttributes, ReactElement } from "react";
+import type { ComponentProps, HTMLAttributes, ReactElement, ReactNode } from "react";
 import {
   createContext,
   memo,
@@ -77,7 +77,8 @@ export const MessageActions = ({
   </div>
 );
 
-export type MessageActionProps = ComponentProps<typeof Button> & {
+export type MessageActionProps = Omit<ComponentProps<typeof Button>, "children"> & {
+  children?: ReactNode;
   tooltip?: string;
   label?: string;
 };
@@ -90,18 +91,20 @@ export const MessageAction = ({
   size = "icon-sm",
   ...props
 }: MessageActionProps) => {
-  const button = (
-    <Button size={size} type="button" variant={variant} {...props}>
+  const content = (
+    <>
       {children}
       <span className="sr-only">{label || tooltip}</span>
-    </Button>
+    </>
   );
 
   if (tooltip) {
     return (
       <TooltipProvider>
         <Tooltip>
-          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipTrigger render={<Button size={size} type="button" variant={variant} {...props} />}>
+            {content}
+          </TooltipTrigger>
           <TooltipContent>
             <p>{tooltip}</p>
           </TooltipContent>
@@ -110,7 +113,11 @@ export const MessageAction = ({
     );
   }
 
-  return button;
+  return (
+    <Button size={size} type="button" variant={variant} {...props}>
+      {content}
+    </Button>
+  );
 };
 
 interface MessageBranchContextType {

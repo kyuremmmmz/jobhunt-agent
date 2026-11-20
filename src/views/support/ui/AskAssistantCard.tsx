@@ -13,11 +13,9 @@ export function AskAssistantCard() {
       <p className="text-sm text-ink-secondary">
         Questions about a specific role, your resume, or interview prep get a faster answer in the assistant.
       </p>
-      <Button asChild variant="outline" size="lg" className="self-start">
-        <Link href="/chat">
-          Open AI assistant
-          <ArrowRight data-icon="inline-end" aria-hidden />
-        </Link>
+      <Button render={<Link href="/chat" />} variant="outline" size="lg" className="self-start">
+        Open AI assistant
+        <ArrowRight data-icon="inline-end" aria-hidden />
       </Button>
     </section>
   );

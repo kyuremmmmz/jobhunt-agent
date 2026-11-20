@@ -7,11 +7,9 @@ import type { JobMatchDetail } from '@/entities/job';
 export function PrepareApplicationLink({ job }: { job: Pick<JobMatchDetail, 'title' | 'company'> }) {
   const draft = `Help me prepare an application for the ${job.title} role at ${job.company}.`;
   return (
-    <Button asChild size="lg" className="flex-1">
-      <Link href={{ pathname: '/chat', query: { draft } }}>
-        <FilePen data-icon="inline-start" aria-hidden />
-        Prepare application
-      </Link>
+    <Button render={<Link href={{ pathname: '/chat', query: { draft } }} />} size="lg" className="flex-1">
+      <FilePen data-icon="inline-start" aria-hidden />
+      Prepare application
     </Button>
   );
 }

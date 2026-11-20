@@ -27,11 +27,9 @@ export function ApplicationDetailBody({ application, page, idPrefix }: Applicati
       <section className="flex flex-col gap-3">
         <h3 className="type-overline">Up next</h3>
         <UpNextCard interview={application.interview} nextAction={application.nextAction} timeZone={page.timeZone} />
-        <Button asChild variant="outline" size="lg">
-          <Link href={{ pathname: '/chat', query: { draft } }}>
-            <Sparkles data-icon="inline-start" aria-hidden />
-            Prepare with AI
-          </Link>
+        <Button render={<Link href={{ pathname: '/chat', query: { draft } }} />} variant="outline" size="lg">
+          <Sparkles data-icon="inline-start" aria-hidden />
+          Prepare with AI
         </Button>
       </section>
       {application.checklist.length > 0 && (

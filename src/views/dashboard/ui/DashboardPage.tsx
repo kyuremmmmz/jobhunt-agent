@@ -22,11 +22,9 @@ export function DashboardPage() {
         actions={
           <>
             {isDemo && <DemoDataTag />}
-            <Button asChild size="lg">
-              <Link href="/jobs">
-                <SearchCheck data-icon="inline-start" aria-hidden />
-                Find matches
-              </Link>
+            <Button render={<Link href="/jobs" />} size="lg">
+              <SearchCheck data-icon="inline-start" aria-hidden />
+              Find matches
             </Button>
           </>
         }
