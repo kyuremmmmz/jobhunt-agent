@@ -277,6 +277,10 @@
       "mono": {
         "displayName": "Mono",
         "purpose": "IDs, code, tool output."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "\"Jobhunt Agent\" in the sidebar and mobile top bar; typographic only."
       }
     },
     "shadows": [

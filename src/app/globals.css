@@ -138,6 +138,16 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* DESIGN.md Overline: small group labels only, never status. */
+@utility type-overline {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

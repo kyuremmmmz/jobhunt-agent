@@ -62,6 +62,12 @@ typography:
     fontSize: "13px"
     fontWeight: 400
     lineHeight: "20px"
+  wordmark:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "19px"
+    fontWeight: 650
+    lineHeight: "24px"
+    letterSpacing: "-0.01em"
 rounded:
   control: "8px"
   card: "12px"

@@ -12,7 +12,7 @@ export function DateTile({ date, timeZone }: DateTileProps) {
       dateTime={date}
       className="grid w-11 shrink-0 place-items-center rounded-lg border bg-surface-subtle py-1.5"
     >
-      <span className="text-xs/4 font-semibold tracking-[0.06em] text-ink-secondary uppercase">
+      <span className="type-overline">
         {month}
       </span>
       <span className="text-[15px]/[22px] font-semibold tabular-nums">{day}</span>
