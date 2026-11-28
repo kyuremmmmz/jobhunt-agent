@@ -11,6 +11,6 @@ export function useDashboard(): DashboardState {
   // per render would resubscribe the query every render.
   const [now] = useState(() => Date.now());
   const auth = useConvexAuth();
-  const result = useQuery(api.dashboard.get, auth.isAuthenticated ? { now } : 'skip');
+  const result = useQuery(api.dashboard.queries.get, auth.isAuthenticated ? { now } : 'skip');
   return toDashboardState(auth, result);
 }

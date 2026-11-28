@@ -3,8 +3,7 @@ import type { JobMatchResult } from '../model/types';
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string');
+const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 /** Tool output arrives as unknown on the client; check the fields the card reads before rendering it. */
 export function isJobMatchResult(value: unknown): value is JobMatchResult {

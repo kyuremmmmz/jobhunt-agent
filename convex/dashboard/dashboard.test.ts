@@ -1,11 +1,11 @@
 // @vitest-environment edge-runtime
 import { convexTest } from 'convex-test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api } from './_generated/api';
-import schema from './schema';
-import type { Doc } from './_generated/dataModel';
+import { api } from '../_generated/api';
+import schema from '../schema';
+import type { Doc } from '../_generated/dataModel';
 
-const modules = import.meta.glob('./**/*.*s');
+const modules = import.meta.glob('../**/*.*s');
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 5, 15, 12);
 
@@ -66,7 +66,7 @@ function appRow(o: AppSeed = {}): Omit<Doc<'applications'>, '_id' | '_creationTi
 afterEach(() => vi.useRealTimers());
 
 async function dashboardFor(t: ReturnType<typeof convexTest>) {
-  const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+  const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.queries.get, { now: NOW });
   if (!res.ok) throw new Error(`expected ok, got ${res.error}`);
   return res.data;
 }
@@ -74,7 +74,7 @@ async function dashboardFor(t: ReturnType<typeof convexTest>) {
 describe('dashboard.get', () => {
   it('rejects unauthenticated reads', async () => {
     const t = convexTest(schema, modules);
-    await expect(t.query(api.dashboard.get, { now: NOW })).resolves.toEqual({ ok: false, error: 'UNAUTHENTICATED' });
+    await expect(t.query(api.dashboard.queries.get, { now: NOW })).resolves.toEqual({ ok: false, error: 'UNAUTHENTICATED' });
   });
 
   it('returns zeros and empty lists for a new owner', async () => {

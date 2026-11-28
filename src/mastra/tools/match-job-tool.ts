@@ -8,7 +8,7 @@ type SaveResult = { ok: true; data: unknown } | { ok: false; error: string };
 type SaveMatch = (token: string, args: { match: JobMatch }) => Promise<SaveResult>;
 
 const saveToConvex: SaveMatch = (token, args) =>
-  createConvexHttpClient(token).mutation(api.jobMatches.save, args);
+  createConvexHttpClient(token).mutation(api.jobMatches.mutations.save, args);
 
 const SAVE_TIMEOUT_MS = 10_000;
 

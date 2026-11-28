@@ -1,8 +1,8 @@
 import { v } from 'convex/values';
-import { query } from './_generated/server';
-import { getOwner } from './lib/auth';
-import { err, ok, resultOf } from './lib/result';
-import { dashboardData, getDashboard } from './model/dashboard';
+import { query } from '../_generated/server';
+import { getOwner } from '../lib/auth';
+import { err, ok, resultOf } from '../lib/result';
+import { dashboardData, getDashboard } from './model';
 
 export const get = query({
   args: { now: v.number() },

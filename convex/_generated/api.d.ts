@@ -8,7 +8,15 @@
  * @module
  */
 
-import type * as contracts from "../contracts.js";
+import type * as applications_model from "../applications/model.js";
+import type * as dashboard_model from "../dashboard/model.js";
+import type * as dashboard_queries from "../dashboard/queries.js";
+import type * as http from "../http.js";
+import type * as jobMatches_model from "../jobMatches/model.js";
+import type * as jobMatches_mutations from "../jobMatches/mutations.js";
+import type * as lib_auth from "../lib/auth.js";
+import type * as lib_result from "../lib/result.js";
+import type * as lib_validators from "../lib/validators.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +25,15 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  contracts: typeof contracts;
+  "applications/model": typeof applications_model;
+  "dashboard/model": typeof dashboard_model;
+  "dashboard/queries": typeof dashboard_queries;
+  http: typeof http;
+  "jobMatches/model": typeof jobMatches_model;
+  "jobMatches/mutations": typeof jobMatches_mutations;
+  "lib/auth": typeof lib_auth;
+  "lib/result": typeof lib_result;
+  "lib/validators": typeof lib_validators;
 }>;
 
 /**

@@ -1,13 +1,13 @@
 // @vitest-environment edge-runtime
 import { convexTest } from 'convex-test';
 import { describe, expect, it } from 'vitest';
-import { api } from './_generated/api';
-import schema from './schema';
-import type { Id } from './_generated/dataModel';
-import type { Result } from './lib/result';
-import type { JobMatch } from '../src/shared/schemas/job-match';
+import { api } from '../_generated/api';
+import schema from '../schema';
+import type { Id } from '../_generated/dataModel';
+import type { Result } from '../lib/result';
+import type { JobMatch } from '../../src/shared/schemas/job-match';
 
-const modules = import.meta.glob('./**/*.*s');
+const modules = import.meta.glob('../**/*.*s');
 
 function dataOf(res: Result<Id<'jobMatches'>>): Id<'jobMatches'> {
   if (!res.ok) throw new Error(`expected ok, got ${res.error}`);
@@ -46,12 +46,12 @@ function match(overrides: { company?: string | null; title?: string; matchScore?
 describe('jobMatches.save', () => {
   it('rejects unauthenticated saves', async () => {
     const t = convexTest(schema, modules);
-    await expect(t.mutation(api.jobMatches.save, { match: match() })).resolves.toEqual({ ok: false, error: 'UNAUTHENTICATED' });
+    await expect(t.mutation(api.jobMatches.mutations.save, { match: match() })).resolves.toEqual({ ok: false, error: 'UNAUTHENTICATED' });
   });
 
   it('inserts a new match owned by the caller', async () => {
     const t = convexTest(schema, modules);
-    const id = dataOf(await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.save, { match: match() }));
+    const id = dataOf(await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.mutations.save, { match: match() }));
     const row = await t.run((ctx) => ctx.db.get(id));
     expect(row).toMatchObject({
       ownerTokenIdentifier: 'owner',
@@ -65,10 +65,10 @@ describe('jobMatches.save', () => {
   it('upserts the same job regardless of case and spacing', async () => {
     const t = convexTest(schema, modules);
     const as = t.withIdentity({ tokenIdentifier: 'owner' });
-    const first = dataOf(await as.mutation(api.jobMatches.save, { match: match() }));
+    const first = dataOf(await as.mutation(api.jobMatches.mutations.save, { match: match() }));
     const before = await t.run((ctx) => ctx.db.get(first));
     const second = dataOf(
-      await as.mutation(api.jobMatches.save, {
+      await as.mutation(api.jobMatches.mutations.save, {
         match: match({ company: ' acme ', title: 'frontend  engineer', matchScore: 85 }),
       }),
     );
@@ -82,9 +82,9 @@ describe('jobMatches.save', () => {
   it('keeps saved and reviewedAt on re-score', async () => {
     const t = convexTest(schema, modules);
     const as = t.withIdentity({ tokenIdentifier: 'owner' });
-    const id = dataOf(await as.mutation(api.jobMatches.save, { match: match() }));
+    const id = dataOf(await as.mutation(api.jobMatches.mutations.save, { match: match() }));
     await t.run((ctx) => ctx.db.patch(id, { saved: true, reviewedAt: 1, expiresAt: 5 }));
-    await as.mutation(api.jobMatches.save, { match: match({ matchScore: 90 }) });
+    await as.mutation(api.jobMatches.mutations.save, { match: match({ matchScore: 90 }) });
     const row = await t.run((ctx) => ctx.db.get(id));
     expect(row).toMatchObject({ saved: true, reviewedAt: 1, expiresAt: 5, matchScore: 90 });
   });
@@ -94,7 +94,7 @@ describe('jobMatches.save', () => {
     const id = dataOf(
       await t
         .withIdentity({ tokenIdentifier: 'owner' })
-        .mutation(api.jobMatches.save, { match: match({ company: null }) }),
+        .mutation(api.jobMatches.mutations.save, { match: match({ company: null }) }),
     );
     const row = await t.run((ctx) => ctx.db.get(id));
     expect(row?.dedupeKey.startsWith('unknown|')).toBe(true);
@@ -102,8 +102,8 @@ describe('jobMatches.save', () => {
 
   it('does not merge across owners', async () => {
     const t = convexTest(schema, modules);
-    await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.save, { match: match() });
-    await t.withIdentity({ tokenIdentifier: 'other' }).mutation(api.jobMatches.save, { match: match() });
+    await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.mutations.save, { match: match() });
+    await t.withIdentity({ tokenIdentifier: 'other' }).mutation(api.jobMatches.mutations.save, { match: match() });
     const rows = await t.run((ctx) => ctx.db.query('jobMatches').collect());
     expect(rows).toHaveLength(2);
   });

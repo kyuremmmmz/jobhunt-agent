@@ -1,8 +1,8 @@
 import { v } from 'convex/values';
-import { mutation } from './_generated/server';
-import { getOwner } from './lib/auth';
-import { err, ok, resultOf } from './lib/result';
-import { jobMatchInput, saveJobMatch } from './model/jobMatches';
+import { mutation } from '../_generated/server';
+import { getOwner } from '../lib/auth';
+import { err, ok, resultOf } from '../lib/result';
+import { jobMatchInput, saveJobMatch } from './model';
 
 export const save = mutation({
   args: { match: jobMatchInput },

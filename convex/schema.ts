@@ -2,7 +2,7 @@ import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 import { zodToConvexFields } from 'convex-helpers/server/zod4';
 import { jobMatchSchema } from '../src/shared/schemas/job-match';
-import { applicationDetail, timelineEvent } from './model/applications';
+import { applicationDetail, timelineEvent } from './applications/model';
 
 // Import direction: schema -> model -> lib.
 

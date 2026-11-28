@@ -1,7 +1,7 @@
 import { v, type Infer } from 'convex/values';
 import type { QueryCtx } from '../_generated/server';
-import { applicationSummary, interview, toApplicationSummary, toInterview, type ApplicationDoc } from './applications';
-import { jobMatchSummary, toJobMatchSummary, type JobMatchDoc } from './jobMatches';
+import { applicationSummary, interview, toApplicationSummary, toInterview, type ApplicationDoc } from '../applications/model';
+import { jobMatchSummary, toJobMatchSummary, type JobMatchDoc } from '../jobMatches/model';
 
 export const dashboardData = v.object({
   stats: v.object({
