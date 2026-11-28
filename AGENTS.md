@@ -89,8 +89,9 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 |---|---|
 | `src/app/` | Next.js routes, layouts, and page composition (thin — see Layout) |
 | `src/views/`, `src/features/`, `src/entities/` | UI, forms, and client-side state, per the FSD Layout above |
-| `convex/<feature>/queries.ts` · `mutations.ts` · `actions.ts` | Public, thin Convex functions for a feature (one file per function type), plus small internal functions that belong to it |
-| `convex/<feature>/model.ts` | Business rules, database helpers, `toSomething` mappers, type aliases, and validators for one feature; receive the owner as an argument |
+| `convex/<feature>/queries.ts` · `mutations.ts` · `actions.ts` | Public functions and their database reads/writes (one file per function type), plus small internal functions that belong to it |
+| `convex/<feature>/mappers.ts` | `toSomething` functions that shape returned objects |
+| `convex/<feature>/model.ts` | Types, validators, and contracts only — no functions |
 | `convex/<feature>/<feature>.test.ts` | Tests beside the feature they cover |
 | `convex/lib/` | Shared backend helpers: authentication (`getOwner`), `result.ts` (`ok`/`err`/`resultOf`), `validators.ts` for cross-feature primitives |
 | `convex/integrations/<provider>.ts` | Provider-specific requests and response mapping |
@@ -114,7 +115,7 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 
 7. **Keep Next.js thin.** Use the generated `api` references from the frontend. Call Convex directly when a Convex function already provides the operation. Add a Next.js route handler or server action when it owns a distinct responsibility, such as handling a Next.js-specific server flow.
 
-8. **Public functions are thin and return a `Result`.** Handler body: `getOwner` → `err('UNAUTHENTICATED')` if null → model call → `ok(...)`. Declare `args` and `returns: resultOf(validator)`. Model functions never read auth; `toSomething` mappers shape output; no raw `Doc<>`/`Id<>`/`Infer<>` outside a model file's alias declarations. Queries never read the wall clock — pass `now` as an argument.
+8. **Public functions are thin and return a `Result`.** Handler body: `getOwner` → `err('UNAUTHENTICATED')` if null → reads/writes → mapper → `ok(...)`. Declare `args` and `returns: resultOf(validator)`. Model files contain no functions; helpers never read auth; `toSomething` mappers shape output; no raw `Doc<>`/`Id<>`/`Infer<>` outside a model file's alias declarations. Queries never read the wall clock — pass `now` as an argument.
 
 #### Client and server access
 
