@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 import { zodToConvexFields } from 'convex-helpers/server/zod4';
 import { jobMatchSchema } from '../src/shared/schemas/job-match';
 import { applicationDetail, timelineEvent } from './applications/model';
+import { jobPostingInput } from './jobPostings/model';
 
 // Import direction: schema -> model -> lib.
 
@@ -26,6 +27,11 @@ export default defineSchema({
   applications: defineTable(applicationDetail.omit('id', 'timeline').extend({ ownerTokenIdentifier }))
     .index('by_ownerTokenIdentifier', ['ownerTokenIdentifier'])
     .index('by_ownerTokenIdentifier_and_stage', ['ownerTokenIdentifier', 'stage']),
+
+  // Shared, not owner-scoped: postings are public data and the cron has no signed-in user.
+  jobPostings: defineTable(jobPostingInput.extend({ firstSeenAt: v.number() }))
+    .index('by_source_and_externalId', ['source', 'externalId'])
+    .index('by_postedAt', ['postedAt']),
 
   applicationTimelineEvents: defineTable(timelineEvent.omit('id').extend({
     applicationId: v.id('applications'),

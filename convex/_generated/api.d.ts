@@ -17,6 +17,8 @@ import type * as http from "../http.js";
 import type * as jobMatches_mappers from "../jobMatches/mappers.js";
 import type * as jobMatches_model from "../jobMatches/model.js";
 import type * as jobMatches_mutations from "../jobMatches/mutations.js";
+import type * as jobPostings_model from "../jobPostings/model.js";
+import type * as jobPostings_mutations from "../jobPostings/mutations.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_result from "../lib/result.js";
 import type * as lib_validators from "../lib/validators.js";
@@ -37,6 +39,8 @@ declare const fullApi: ApiFromModules<{
   "jobMatches/mappers": typeof jobMatches_mappers;
   "jobMatches/model": typeof jobMatches_model;
   "jobMatches/mutations": typeof jobMatches_mutations;
+  "jobPostings/model": typeof jobPostings_model;
+  "jobPostings/mutations": typeof jobPostings_mutations;
   "lib/auth": typeof lib_auth;
   "lib/result": typeof lib_result;
   "lib/validators": typeof lib_validators;
