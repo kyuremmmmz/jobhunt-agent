@@ -1,9 +1,21 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { JobPostingInput } from '../jobPostings/model';
 import { parseFreehireJobs, searchFreehireJobs } from './freehire';
 
 type RawJob = Record<string, unknown>;
-type FetchCall = { url: URL; init: RequestInit | undefined };
+type FetchFn = typeof fetch;
+type FetchCall = {
+  url: URL;
+  init: RequestInit | undefined;
+};
+type Envelope = {
+  data: RawJob[];
+  meta: {
+    total: number;
+    limit: number;
+    offset: number;
+  };
+};
 
 function rawJob(overrides: RawJob = {}): RawJob {
   return {
@@ -21,7 +33,7 @@ function rawJob(overrides: RawJob = {}): RawJob {
   };
 }
 
-function envelope(jobs: RawJob[]) {
+function envelope(jobs: RawJob[]): Envelope {
   return { data: jobs, meta: { total: jobs.length, limit: 25, offset: 0 } };
 }
 
@@ -73,18 +85,47 @@ describe('parseFreehireJobs', () => {
     expect(result.skipped).toBe(2);
   });
 
+  it('skips items whose apply_url is not http or https', () => {
+    const script = rawJob({ public_slug: 'script', apply_url: 'javascript:alert(1)' });
+    const dataUrl = rawJob({ public_slug: 'data', apply_url: 'data:text/html,<b>x</b>' });
+
+    const result = parseFreehireJobs(envelope([script, dataUrl]));
+
+    expect(result.postings).toHaveLength(0);
+    expect(result.skipped).toBe(2);
+  });
+
   it('throws on a bad envelope', () => {
     expect(() => parseFreehireJobs({ error: 'x' })).toThrow();
   });
 });
 
 describe('searchFreehireJobs', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('aborts a request that hangs past the timeout', async () => {
+    vi.useFakeTimers();
+    const hangUntilAborted = (_input: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    const fetchFn = vi.fn(hangUntilAborted) as FetchFn;
+
+    const pending = searchFreehireJobs('react', 25, fetchFn);
+    const rejected = expect(pending).rejects.toThrow('aborted');
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    await rejected;
+  });
+
   it('sends keyword, sort and limit, with an abort signal', async () => {
     const calls: FetchCall[] = [];
     const fetchFn = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       calls.push({ url: new URL(String(input)), init });
       return Response.json(envelope([rawJob()]));
-    }) as typeof fetch;
+    }) as FetchFn;
 
     const result = await searchFreehireJobs('react', 25, fetchFn);
 
@@ -98,7 +139,7 @@ describe('searchFreehireJobs', () => {
   });
 
   it('throws on a non-OK response', async () => {
-    const fetchFn = vi.fn(async () => new Response('', { status: 429 })) as typeof fetch;
+    const fetchFn = vi.fn(async () => new Response('', { status: 429 })) as FetchFn;
 
     await expect(searchFreehireJobs('react', 25, fetchFn)).rejects.toThrow(/freehire 429/);
   });

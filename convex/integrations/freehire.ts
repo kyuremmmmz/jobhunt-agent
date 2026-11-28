@@ -19,7 +19,8 @@ const freehireJob = z.object({
     .object({ employment_type: z.string().nullish() })
     .nullish(),
   skills: z.array(z.string()).nullish(),
-  apply_url: z.url(),
+  // http(s) only: this URL becomes a link in the app, so javascript:/data: must never pass.
+  apply_url: z.httpUrl(),
   posted_at: z.string().refine((value) => Number.isFinite(Date.parse(value))),
 });
 

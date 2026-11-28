@@ -4,12 +4,13 @@ import { convexTest } from 'convex-test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { internal } from '../_generated/api';
 import schema from '../schema';
-import type { JobPostingInput } from './model';
+import type { JobPostingDoc, JobPostingInput } from './model';
 
 const modules = import.meta.glob('/convex/**/*.*s');
 
 type TestConvex = ReturnType<typeof convexTest>;
 type PostingOverrides = Partial<JobPostingInput>;
+type FetchMock = ReturnType<typeof vi.fn>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -30,7 +31,7 @@ function posting(overrides: PostingOverrides = {}): JobPostingInput {
   };
 }
 
-async function seedPostedDaysAgo(t: TestConvex, daysAgo: number, count = 1) {
+async function seedPostedDaysAgo(t: TestConvex, daysAgo: number, count = 1): Promise<void> {
   await t.run(async (ctx) => {
     for (let i = 0; i < count; i++) {
       await ctx.db.insert('jobPostings', {
@@ -42,8 +43,9 @@ async function seedPostedDaysAgo(t: TestConvex, daysAgo: number, count = 1) {
   });
 }
 
-const allPostings = (t: TestConvex) =>
-  t.run((ctx) => ctx.db.query('jobPostings').take(500));
+function allPostings(t: TestConvex): Promise<JobPostingDoc[]> {
+  return t.run((ctx) => ctx.db.query('jobPostings').take(500));
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -118,10 +120,20 @@ describe('jobPostings.deleteExpired', () => {
   });
 });
 
-type FreehireReply = { status: number; slugs: string[] };
+type FreehireReply = {
+  status: number;
+  slugs: string[];
+};
 type RepliesByKeyword = Record<string, FreehireReply>;
+type FreehireItem = {
+  public_slug: string;
+  title: string;
+  company: string;
+  apply_url: string;
+  posted_at: string;
+};
 
-function freehireItem(slug: string) {
+function freehireItem(slug: string): FreehireItem {
   return {
     public_slug: slug,
     title: `Job ${slug}`,
@@ -131,7 +143,14 @@ function freehireItem(slug: string) {
   };
 }
 
-function stubFreehire(replies: RepliesByKeyword) {
+function requestedKeywords(fetchMock: FetchMock): Array<string | null> {
+  return fetchMock.mock.calls.map(([input]) => {
+    const url = new URL(String(input));
+    return url.searchParams.get('q');
+  });
+}
+
+function stubFreehire(replies: RepliesByKeyword): FetchMock {
   const fetchMock = vi.fn(async (input: string | URL | Request) => {
     const keyword = new URL(String(input)).searchParams.get('q') ?? '';
     const reply = replies[keyword] ?? { status: 200, slugs: [] };
@@ -194,8 +213,18 @@ describe('jobPostings.fetchFromFreehire', () => {
 
     await t.action(internal.jobPostings.actions.fetchFromFreehire, {});
 
-    const keywords = fetchMock.mock.calls.map(([input]) => new URL(String(input)).searchParams.get('q'));
-    expect(keywords).toEqual(['react', 'next.js']);
+    expect(requestedKeywords(fetchMock)).toEqual(['react', 'next.js']);
+  });
+
+  it('caps the run at 10 keywords', async () => {
+    const t = convexTest(schema, modules);
+    const twelveKeywords = Array.from({ length: 12 }, (_, i) => `keyword-${i}`);
+    vi.stubEnv('FREEHIRE_QUERIES', twelveKeywords.join(','));
+    const fetchMock = stubFreehire({});
+
+    await t.action(internal.jobPostings.actions.fetchFromFreehire, {});
+
+    expect(requestedKeywords(fetchMock)).toEqual(twelveKeywords.slice(0, 10));
   });
 
   it('does nothing when FREEHIRE_QUERIES is unset', async () => {
