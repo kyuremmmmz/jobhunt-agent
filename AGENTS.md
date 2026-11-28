@@ -68,22 +68,42 @@ Imports point down only: `app → views → widgets → features → entities �
 Convex is the app database. No Supabase/Postgres client in app code. (Mastra's
 own memory/trace storage is configured in `src/mastra/` and is separate.)
 
-- Layout under `convex/`: `schema.ts` (tables, indexes), `<table>.ts` public
-  functions, `services/` logic, `mappers/` doc-to-DTO shaping, `types/` shared
-  type aliases (doc aliases + DTO types), `validators/`
-  shared `v` validators, `lib/` helpers (`auth`, `result`). Every function
-  declares `args` and `returns` with `v` validators.
-- Rules:
-  1. Public functions stay thin: `getOwner` -> `err('UNAUTHENTICATED')` if
-     null -> service call -> `ok(...)`. `query` for reads, `mutation` for
-     writes, `action` only for external calls (fetch, LLMs); use `internal*`
-     variants for anything the browser must not call.
-  2. Services own the logic and receive the owner as an argument; they never
-     read auth themselves.
-  3. Mappers shape and compute the returned object from DB docs; services only
-     read/write.
-  4. Every public function returns `Result<T>` via `ok`/`err` from
-     `lib/result.ts`, with `returns: resultOf(validator)`.
+### Convex architecture guardrails
+
+#### Folder ownership
+
+| Path | Responsibility |
+|---|---|
+| `src/app/` | Next.js routes, layouts, and page composition (thin — see Layout) |
+| `src/views/`, `src/features/`, `src/entities/` | UI, forms, and client-side state, per the FSD Layout above |
+| `convex/<feature>.ts` | Public queries and mutations for a feature, plus small internal functions that belong to it |
+| `convex/services/<feature>.ts` | Reusable business rules and database reads/writes; receive the owner as an argument |
+| `convex/mappers/<feature>.ts` | Shape and compute returned objects from DB docs (`toSomething(...)`) |
+| `convex/validators/<feature>.ts` | Shared `v` validators for args and returns |
+| `convex/types/` | Type aliases: doc aliases (`JobMatchDoc`, `ApplicationDoc`) and DTO types (`DashboardData`). No raw `Doc<>`/`Id<>`/`Infer<>` outside this folder |
+| `convex/lib/` | Shared backend helpers: authentication (`getOwner`), `result.ts` (`ok`/`err`/`resultOf`), small pure utilities |
+| `convex/integrations/<provider>.ts` | Provider-specific requests and response mapping |
+| `convex/schema.ts` | Convex tables and indexes (field validators come from `validators/` or the shared Zod schema) |
+| `convex/http.ts` and `convex/crons.ts` | HTTP routing and recurring schedules |
+| `convex/_generated/` | Convex-generated API references and types. Regenerate these through Convex tooling; never edit. |
+
+#### Rules for changes
+
+1. **Organize by feature.** Start with one Convex entry-point file per feature. Extract a plain TypeScript helper when logic is reused or the handler becomes hard to follow. Add a new layer only when it has a clear responsibility that existing modules cannot cover.
+
+2. **Validate and authorize at the backend boundary.** Give every public Convex function runtime `args` validators. For private data or operations, derive the caller's identity from `ctx.auth` and check ownership, membership, and role as applicable. A client-supplied `userId`, `organizationId`, or record ID is input to validate, never proof of access. Enforce business rules on the backend even when the UI checks them.
+
+3. **Choose the function type by what it does.** Use a `query` for reads, a `mutation` for transactional database writes, an `action` for external API calls, and an `httpAction` for incoming HTTP requests. An action reads and writes Convex data through queries and mutations. Verify webhook authenticity before processing the event.
+
+4. **Keep related database writes in one mutation.** If multiple writes must succeed together, perform them in the same mutation and call plain TypeScript helpers with its `ctx`. For external workflows that can be retried or receive duplicate events, use a stable identifier to prevent duplicate writes or side effects.
+
+5. **Keep backend-only operations internal.** Use `internalQuery`, `internalMutation`, and `internalAction` for scheduled jobs and backend-only operations. Reference them through `internal.*`. Inside a query or mutation, use plain helpers for shared logic in the same execution context.
+
+6. **Bound database reads.** Use indexes that match common lookup and tenant-scoping patterns. Paginate or explicitly limit collections that grow over time. Use `.collect()` only when the result set is predictably small.
+
+7. **Keep Next.js thin.** Use the generated `api` references from the frontend. Call Convex directly when a Convex function already provides the operation. Add a Next.js route handler or server action when it owns a distinct responsibility, such as handling a Next.js-specific server flow.
+
+8. **Public functions are thin and return a `Result`.** Handler body: `getOwner` → `err('UNAUTHENTICATED')` if null → service call → `ok(...)`. Declare `args` and `returns: resultOf(validator)`. Services never read auth; mappers do the shaping; services only read/write. Queries never read the wall clock — pass `now` as an argument.
 - `src/shared/api/convex/` is the single import point: it re-exports `api`
   (and `internal`, server-only) from `convex/_generated` and holds the
   `ConvexHttpClient` for non-React server code. Slices import
