@@ -1,7 +1,30 @@
-import type { DashboardData, DashboardInput, DashboardStats, DashboardStatsInput, Interview } from '../types/dashboard';
-import type { ApplicationDoc } from '../types/docs';
-import { toApplicationSummary, toInterview } from './application';
-import { toJobMatchSummary } from './jobMatch';
+import { v, type Infer } from 'convex/values';
+import type { QueryCtx } from '../_generated/server';
+import { applicationSummary, interview } from '../schema';
+import { toApplicationSummary, toInterview, type ApplicationDoc } from './applications';
+import { jobMatchSummary, toJobMatchSummary, type JobMatchDoc } from './jobMatches';
+
+export const dashboardData = v.object({
+  stats: v.object({
+    matchesToReview: v.number(),
+    newMatchesToday: v.number(),
+    applications: v.number(),
+    activeApplications: v.number(),
+    interviews: v.number(),
+    savedJobs: v.number(),
+    savedJobsExpiring: v.number(),
+  }),
+  topMatches: v.array(jobMatchSummary),
+  interviews: v.array(interview),
+  applications: v.array(applicationSummary),
+});
+
+export type DashboardData = Infer<typeof dashboardData>;
+export type DashboardStats = DashboardData['stats'];
+export type Interview = DashboardData['interviews'][number];
+
+export type DashboardInput = { matches: JobMatchDoc[]; applications: ApplicationDoc[]; now: number };
+export type DashboardStatsInput = DashboardInput & { interviews: Interview[] };
 
 const DAY_MS = 86_400_000;
 const EXPIRING_DAYS = 7;
@@ -44,4 +67,20 @@ export function toDashboard({ matches, applications, now }: DashboardInput): Das
     interviews,
     applications: toActiveApplications(applications),
   };
+}
+
+const LIMIT = 500;
+
+export async function getDashboard(ctx: QueryCtx, owner: string, now: number) {
+  const matches = await ctx.db
+    .query('jobMatches')
+    .withIndex('by_ownerTokenIdentifier_and_matchScore', (q) => q.eq('ownerTokenIdentifier', owner))
+    .order('desc')
+    .take(LIMIT);
+  const applications = await ctx.db
+    .query('applications')
+    .withIndex('by_ownerTokenIdentifier', (q) => q.eq('ownerTokenIdentifier', owner))
+    .order('desc')
+    .take(LIMIT);
+  return toDashboard({ matches, applications, now });
 }

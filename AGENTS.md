@@ -77,13 +77,10 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 | `src/app/` | Next.js routes, layouts, and page composition (thin — see Layout) |
 | `src/views/`, `src/features/`, `src/entities/` | UI, forms, and client-side state, per the FSD Layout above |
 | `convex/<feature>.ts` | Public queries and mutations for a feature, plus small internal functions that belong to it |
-| `convex/services/<feature>.ts` | Reusable business rules and database reads/writes; receive the owner as an argument |
-| `convex/mappers/<feature>.ts` | Shape and compute returned objects from DB docs (`toSomething(...)`) |
-| `convex/validators/<feature>.ts` | Shared `v` validators for args and returns |
-| `convex/types/` | Type aliases: doc aliases (`JobMatchDoc`, `ApplicationDoc`) and DTO types (`DashboardData`). No raw `Doc<>`/`Id<>`/`Infer<>` outside this folder |
-| `convex/lib/` | Shared backend helpers: authentication (`getOwner`), `result.ts` (`ok`/`err`/`resultOf`), small pure utilities |
+| `convex/model/<feature>.ts` | Business rules, database helpers, `toSomething` mappers, and type aliases for one feature; receive the owner as an argument |
+| `convex/lib/` | Shared backend helpers: authentication (`getOwner`), `result.ts` (`ok`/`err`/`resultOf`) |
 | `convex/integrations/<provider>.ts` | Provider-specific requests and response mapping |
-| `convex/schema.ts` | Convex tables and indexes (field validators come from `validators/` or the shared Zod schema) |
+| `convex/schema.ts` | Convex tables, shared validators, and indexes |
 | `convex/http.ts` and `convex/crons.ts` | HTTP routing and recurring schedules |
 | `convex/_generated/` | Convex-generated API references and types. Regenerate these through Convex tooling; never edit. |
 
@@ -103,7 +100,7 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 
 7. **Keep Next.js thin.** Use the generated `api` references from the frontend. Call Convex directly when a Convex function already provides the operation. Add a Next.js route handler or server action when it owns a distinct responsibility, such as handling a Next.js-specific server flow.
 
-8. **Public functions are thin and return a `Result`.** Handler body: `getOwner` → `err('UNAUTHENTICATED')` if null → service call → `ok(...)`. Declare `args` and `returns: resultOf(validator)`. Services never read auth; mappers do the shaping; services only read/write. Queries never read the wall clock — pass `now` as an argument.
+8. **Public functions are thin and return a `Result`.** Handler body: `getOwner` → `err('UNAUTHENTICATED')` if null → model call → `ok(...)`. Declare `args` and `returns: resultOf(validator)`. Model functions never read auth; `toSomething` mappers shape output; no raw `Doc<>`/`Id<>`/`Infer<>` outside a model file's alias declarations. Queries never read the wall clock — pass `now` as an argument.
 - `src/shared/api/convex/` is the single import point: it re-exports `api`
   (and `internal`, server-only) from `convex/_generated` and holds the
   `ConvexHttpClient` for non-React server code. Slices import
