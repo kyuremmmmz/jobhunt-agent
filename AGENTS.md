@@ -69,7 +69,8 @@ Convex is the app database. No Supabase/Postgres client in app code. (Mastra's
 own memory/trace storage is configured in `src/mastra/` and is separate.)
 
 - Layout under `convex/`: `schema.ts` (tables, indexes), `<table>.ts` public
-  functions, `services/` logic, `mappers/` doc-to-DTO shaping, `validators/`
+  functions, `services/` logic, `mappers/` doc-to-DTO shaping, `types/` shared
+  type aliases (doc aliases + DTO types), `validators/`
   shared `v` validators, `lib/` helpers (`auth`, `result`). Every function
   declares `args` and `returns` with `v` validators.
 - Rules:

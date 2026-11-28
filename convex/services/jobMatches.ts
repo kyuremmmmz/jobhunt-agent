@@ -1,9 +1,9 @@
-import type { Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
 import { jobDedupeKey } from '../lib/dedupeKey';
 import type { JobMatch } from '../../src/shared/schemas/job-match';
+import type { JobMatchId } from '../types/docs';
 
-export async function saveJobMatch(ctx: MutationCtx, owner: string, match: JobMatch): Promise<Id<'jobMatches'>> {
+export async function saveJobMatch(ctx: MutationCtx, owner: string, match: JobMatch): Promise<JobMatchId> {
   const dedupeKey = jobDedupeKey(match.job.company, match.job.title);
   const existing = await ctx.db
     .query('jobMatches')

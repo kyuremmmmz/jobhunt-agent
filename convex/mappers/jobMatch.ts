@@ -1,6 +1,6 @@
-import type { Doc } from '../_generated/dataModel';
+import type { JobMatchDoc } from '../types/docs';
 
-export function toJobMatchSummary(doc: Doc<'jobMatches'>) {
+export function toJobMatchSummary(doc: JobMatchDoc) {
   return {
     id: doc._id,
     title: doc.job.title,
