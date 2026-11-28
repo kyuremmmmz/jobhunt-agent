@@ -1,3 +1,4 @@
+import { v } from 'convex/values';
 import { query } from './_generated/server';
 import { dashboardData } from './contracts';
 import { requireOwner } from './lib/auth';
@@ -6,11 +7,11 @@ const DAY_MS = 86_400_000;
 const LIMIT = 500;
 
 export const get = query({
-  args: {},
+  args: { now: v.number() },
   returns: dashboardData,
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const owner = await requireOwner(ctx);
-    const now = Date.now();
+    const now = args.now;
 
     const topRows = await ctx.db
       .query('jobMatches')
