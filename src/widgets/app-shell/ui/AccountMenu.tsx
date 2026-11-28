@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { UserRound } from 'lucide-react';
+import { LogOut, UserRound } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,8 +12,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SECONDARY_NAV } from '../config/navigation';
+import { useSignOut } from '../hooks/useSignOut';
 
 export function AccountMenu() {
+  const signOut = useSignOut();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -35,6 +38,11 @@ export function AccountMenu() {
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onClick={signOut} className="h-10">
+          <LogOut aria-hidden />
+          Sign out
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
