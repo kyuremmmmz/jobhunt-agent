@@ -79,7 +79,8 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
      variants for anything the browser must not call.
   2. Services own the logic and receive the owner as an argument; they never
      read auth themselves.
-  3. Mappers shape DB docs into the output types; no logic in public files.
+  3. Mappers shape and compute the returned object from DB docs; services only
+     read/write.
   4. Every public function returns `Result<T>` via `ok`/`err` from
      `lib/result.ts`, with `returns: resultOf(validator)`.
 - `src/shared/api/convex/` is the single import point: it re-exports `api`

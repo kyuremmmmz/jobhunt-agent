@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { api } from './_generated/api';
 import schema from './schema';
 import type { Id } from './_generated/dataModel';
+import type { Result } from './lib/result';
 import type { JobMatch } from '../src/shared/schemas/job-match';
 
 const modules = import.meta.glob('./**/*.*s');
 
-function dataOf(res: { ok: true; data: Id<'jobMatches'> } | { ok: false; error: string }): Id<'jobMatches'> {
+function dataOf(res: Result<Id<'jobMatches'>>): Id<'jobMatches'> {
   if (!res.ok) throw new Error(`expected ok, got ${res.error}`);
   return res.data;
 }

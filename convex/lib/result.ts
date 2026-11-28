@@ -1,8 +1,8 @@
-import { v, type Validator } from 'convex/values';
+import { v, type Infer, type Validator } from 'convex/values';
 
 const errorCode = v.literal('UNAUTHENTICATED');
 
-export type ErrorCode = 'UNAUTHENTICATED';
+export type ErrorCode = Infer<typeof errorCode>;
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ErrorCode };
 
 export const ok = <T>(data: T): Result<T> => ({ ok: true, data });
