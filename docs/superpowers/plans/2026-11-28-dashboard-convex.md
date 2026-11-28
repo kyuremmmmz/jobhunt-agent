@@ -225,6 +225,25 @@ convex/
 
 ---
 
+### Task 3e: `model.ts` = types, validators, contracts only (owner decision)
+
+Owner rule: model files hold no functions. DB reads/writes live in the feature's `queries.ts` / `mutations.ts`; `toSomething` mappers live in the feature's `mappers.ts`. Behavior and public API unchanged.
+
+**Target:**
+- `convex/dashboard/queries.ts`: `get` public query + the owner-scoped reads (from `getDashboard`), then `toDashboard(...)`. Non-exported helper allowed (`readDashboardRows(ctx, owner)`).
+- `convex/dashboard/mappers.ts`: `toDashboard`, `toDashboardStats`, `toUpcomingInterviews`, `toActiveApplications` + their constants.
+- `convex/dashboard/model.ts`: `dashboardData` validator + `DashboardData`, `DashboardStats`, `Interview`, `DashboardInput`, `DashboardStatsInput` types. No functions.
+- `convex/jobMatches/mutations.ts`: `save` public mutation + upsert logic (from `saveJobMatch`) + private `jobDedupeKey`.
+- `convex/jobMatches/mappers.ts`: `toJobMatchSummary`.
+- `convex/jobMatches/model.ts`: `jobMatchInput`, `jobMatchSummary`, `eligibility`, `setJobSavedArgs` validators + `JobMatchDoc`, `JobMatchId` types. No functions.
+- `convex/applications/mappers.ts`: `toApplicationSummary`, `toInterview`.
+- `convex/applications/model.ts`: application validators + `ApplicationDoc`, `ApplicationInterview`. No functions.
+- AGENTS.md Convex folder table: `<feature>/model.ts` = "types, validators, and contracts only — no functions"; add `<feature>/mappers.ts` = "`toSomething` functions that shape returned objects"; `queries.ts`/`mutations.ts` = "public functions and their database reads/writes". Rule 8: handler = `getOwner` → `err('UNAUTHENTICATED')` → reads/writes → mapper → `ok(...)`; model files contain no functions.
+- Verify: `npm test` all pass; `npx tsc --noEmit` clean outside `.next/`; `grep -nE "^export (async )?function|=> *\{|function " convex/*/model.ts` → nothing; `_generated/api.d.ts` module keys updated by hand for new `*/mappers` files (codegen blocked without Clerk env).
+- Commit: `refactor(convex): model files hold types and validators only`.
+
+---
+
 ### Task 4: Owner-only login (Clerk)
 
 **Files:**
