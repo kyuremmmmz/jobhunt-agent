@@ -50,7 +50,8 @@ describe('jobMatchSchema', () => {
   });
 
   it('rejects a match without a job block', () => {
-    const { job: _job, ...withoutJob } = validMatch;
+    const withoutJob: Partial<typeof validMatch> = { ...validMatch };
+    delete withoutJob.job;
     expect(jobMatchSchema.safeParse(withoutJob).success).toBe(false);
   });
 });

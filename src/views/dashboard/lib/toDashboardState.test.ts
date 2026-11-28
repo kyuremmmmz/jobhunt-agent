@@ -17,17 +17,27 @@ const data: DashboardData = {
   applications: [],
 };
 
+const authed = { isLoading: false, isAuthenticated: true };
+
 describe('toDashboardState', () => {
-  it('maps undefined to loading', () => {
-    expect(toDashboardState(undefined)).toEqual({ status: 'loading' });
+  it('is loading while Convex auth loads', () => {
+    expect(toDashboardState({ isLoading: true, isAuthenticated: false }, undefined)).toEqual({ status: 'loading' });
   });
 
-  it('maps an unauthenticated result to error', () => {
+  it('is an error when auth finished and the user is not authenticated', () => {
+    expect(toDashboardState({ isLoading: false, isAuthenticated: false }, undefined)).toEqual({ status: 'error' });
+  });
+
+  it('is loading when authenticated and the query is pending', () => {
+    expect(toDashboardState(authed, undefined)).toEqual({ status: 'loading' });
+  });
+
+  it('maps an ok:false result to error', () => {
     const result: DashboardQueryResult = { ok: false, error: 'UNAUTHENTICATED' };
-    expect(toDashboardState(result)).toEqual({ status: 'error' });
+    expect(toDashboardState(authed, result)).toEqual({ status: 'error' });
   });
 
   it('maps an ok result to ready with its data', () => {
-    expect(toDashboardState({ ok: true, data })).toEqual({ status: 'ready', data });
+    expect(toDashboardState(authed, { ok: true, data })).toEqual({ status: 'ready', data });
   });
 });

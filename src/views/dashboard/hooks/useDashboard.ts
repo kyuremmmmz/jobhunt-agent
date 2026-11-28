@@ -10,7 +10,7 @@ export function useDashboard(): DashboardState {
   // Stable per mount: Convex queries can't read the clock, and a new `now`
   // per render would resubscribe the query every render.
   const [now] = useState(() => Date.now());
-  const { isAuthenticated } = useConvexAuth();
-  const result = useQuery(api.dashboard.get, isAuthenticated ? { now } : 'skip');
-  return toDashboardState(result);
+  const auth = useConvexAuth();
+  const result = useQuery(api.dashboard.get, auth.isAuthenticated ? { now } : 'skip');
+  return toDashboardState(auth, result);
 }

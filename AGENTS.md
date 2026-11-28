@@ -27,15 +27,20 @@ These rules win over the skill where they differ.
 ```text
 src/
 ├── app/        # Next router + FSD app layer: layout, providers, globals.css
-│   ├── dashboard/page.tsx      # thin: re-exports @/views/dashboard
-│   ├── jobs/page.tsx
-│   ├── applications/page.tsx
+│   ├── (workspace)/            # signed-in app routes
+│   │   ├── dashboard/page.tsx  # thin: re-exports @/views/dashboard
+│   │   ├── jobs/page.tsx
+│   │   └── applications/page.tsx
+│   ├── sign-in/                # public Clerk sign-in route
 │   └── api/                    # route handlers (Mastra entry points)
+│       └── _lib/               # private: guardOwner (owner check for handlers)
+├── proxy.ts    # Clerk middleware (Next 16 proxy): guards every route via decideAccess
 ├── views/      # FSD "pages" layer (renamed: src/pages = Next Pages Router)
 ├── widgets/    # screen sections
 ├── features/   # user actions (mutations, forms)
 ├── entities/   # job, resume, company, application
-├── shared/     # api/convex (clients + generated api re-export), ui (domain-free kit)
+├── shared/     # api/convex (clients + generated api re-export), schemas (Zod),
+│               # lib (pure helpers, decideAccess), ui (domain-free kit)
 └── mastra/     # human-owned — see Ownership
 convex/         # Convex backend (repo root, outside FSD): schema.ts, queries,
                 # mutations, actions; _generated/ is CLI output — never edit
@@ -52,6 +57,14 @@ Imports point down only: `app → views → widgets → features → entities �
 - Segments: `ui/` components, `hooks/` every `use*` hook, `lib/` pure
   functions, `config/` constants and demo data, `model/` types only. Hooks
   never go in `model/`.
+
+## Auth
+
+- Clerk, owner-only. `src/proxy.ts` plus the pure `decideAccess` guard every route.
+- Every `/api` handler also calls `guardOwner` (`src/app/api/_lib/`) before doing work.
+- Convex functions get the owner only through `getOwner(ctx)`.
+- The chat route passes Mastra a server-built `RequestContext` holding a
+  `getConvexToken` getter (never a token string); tools call it on demand.
 
 ## Design system
 
@@ -105,18 +118,21 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 #### Client and server access
 
 - `src/shared/api/convex/` is the single import point: it re-exports `api`
-  (and `internal`, server-only) from `convex/_generated` and holds the
-  `ConvexHttpClient` for non-React server code. Slices import
+  from `convex/_generated` and exports `createConvexHttpClient(token)` (a new
+  client per call) for non-React server code. Slices import
   `@/shared/api/convex`, never `convex/_generated` directly.
 - Client components read with `useQuery` / write with `useMutation` from
   `convex/react`, inside an entity's or feature's `hooks/` segment.
   `ConvexProvider` (with `ConvexReactClient`) lives in `src/app/_providers/`.
 - Server components, route handlers, and server actions use `fetchQuery` /
   `fetchMutation` / `preloadQuery` from `convex/nextjs`.
-- Mastra tools call Convex through the `ConvexHttpClient` in
+- Mastra tools call Convex through `createConvexHttpClient(token)` in
   `src/shared/api/convex/`.
 - Env: `NEXT_PUBLIC_CONVEX_URL` (client + server), `CONVEX_DEPLOYMENT` (CLI).
   `npx convex dev` writes both to `.env.local` and regenerates `_generated/`.
+  Next also needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`,
+  `OWNER_CLERK_USER_ID`, `NEXT_PUBLIC_CLERK_SIGN_IN_URL`. Convex env
+  (`npx convex env set`) needs `CLERK_JWT_ISSUER_DOMAIN`.
 
 <!-- convex-ai-start -->
 

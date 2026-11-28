@@ -9,18 +9,14 @@ export type JobMatchId = Id<'jobMatches'>;
 
 export const jobMatchInput = zodToConvex(jobMatchSchema);
 
-export const eligibility = v.union(
-  v.literal('ELIGIBLE'),
-  v.literal('POTENTIALLY_ELIGIBLE'),
-  v.literal('NOT_ELIGIBLE'),
-);
+export const eligibility = jobMatchInput.fields.eligibility;
 
 export const jobMatchSummary = v.object({
   id: v.id('jobMatches'),
   title: v.string(),
   company: v.string(),
   workArrangement: v.string(),
-  salary: v.union(v.string(), v.null()),
+  salary: jobMatchInput.fields.job.fields.salary,
   matchScore: v.number(),
   eligibility,
 });

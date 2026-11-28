@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SignOutButton } from '@clerk/nextjs';
 import { SearchCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/shared/ui';
@@ -24,11 +25,13 @@ export function DashboardPage() {
       <div className="flex flex-col gap-6">
         <PageHeader title="Dashboard" description="Your matches and applications at a glance." />
         <p role="alert" className="rounded-panel border bg-card p-6 text-sm shadow-card">
-          Couldn&apos;t load your dashboard.{' '}
-          <Link href={SIGN_IN_PATH} className="font-medium text-primary underline-offset-4 hover:underline">
-            Try signing in again.
-          </Link>
+          Couldn&apos;t load your dashboard.
         </p>
+        <div>
+          <SignOutButton redirectUrl={SIGN_IN_PATH}>
+            <Button variant="outline">Sign out and try again</Button>
+          </SignOutButton>
+        </div>
       </div>
     );
   }
@@ -41,7 +44,7 @@ export function DashboardPage() {
         title="Dashboard"
         description={describeNewMatches(stats.newMatchesToday)}
         actions={
-          <Button render={<Link href="/jobs" />} size="lg">
+          <Button render={<Link href="/chat" />} size="lg">
             <SearchCheck data-icon="inline-start" aria-hidden />
             Find matches
           </Button>

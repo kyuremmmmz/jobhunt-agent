@@ -3,41 +3,29 @@ import { toAISdkMessages } from '@mastra/ai-sdk/ui'
 import { createUIMessageStreamResponse } from 'ai'
 import { mastra } from '@/mastra'
 import { NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
 import { RequestContext } from '@mastra/core/request-context'
-import { decideAccess } from '@/shared/lib/decideAccess'
+import { guardOwner } from '../_lib/guardOwner'
 
 // Registry key from src/mastra/index.ts; used by both the stream and the history load.
 const AGENT_ID = 'assistantAgent'
 const THREAD_ID = 'assistant-thread'
 const RESOURCE_ID = 'jobhunt-chat'
 
-// Defense in depth: the proxy already guards this route; re-check the owner before touching Mastra.
-async function guardOwner(req: Request) {
-  const { userId } = await auth()
-  const decision = decideAccess({
-    path: new URL(req.url).pathname,
-    userId,
-    ownerId: process.env.OWNER_CLERK_USER_ID,
-  })
-  if (decision === 'allow') return null
-  return NextResponse.json(
-    { error: decision === 'forbidden' ? 'Forbidden' : 'Unauthorized' },
-    { status: decision === 'forbidden' ? 403 : 401 },
-  )
-}
-
 export async function POST(req: Request) {
-  const denied = await guardOwner(req)
-  if (denied) return denied
+  const session = await guardOwner(req)
+  if (session instanceof Response) return session
   const params = await req.json()
   // Built server-side and passed after the body spread, so a client-sent requestContext is overwritten.
   // Holds a getter, never the token itself; the tool fetches it on demand.
-  const { sessionClaims, getToken } = await auth()
+  const { sessionClaims, getToken } = session
   const requestContext = new RequestContext()
   requestContext.set('getConvexToken', (): Promise<string | null> =>
     // Same choice as convex/react-clerk: Convex integration (aud=convex) vs the 'convex' JWT template.
-    getToken(sessionClaims?.aud === 'convex' ? undefined : { template: 'convex' }).catch(() => null),
+    // Mint fresh: a bare getToken() returns the request's session token (<=60s old), which can expire
+    // before the save runs. Errors propagate so saveMatchQuietly logs them.
+    sessionClaims?.aud === 'convex'
+      ? getToken({ expiresInSeconds: 120 })
+      : getToken({ template: 'convex' }),
   )
   const stream = await handleChatStream({
     mastra,
@@ -58,7 +46,7 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   const denied = await guardOwner(req)
-  if (denied) return denied
+  if (denied instanceof Response) return denied
   const memory = await mastra.getAgentById(AGENT_ID).getMemory()
   let response = null
 
