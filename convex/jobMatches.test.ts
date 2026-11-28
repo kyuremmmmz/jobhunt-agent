@@ -74,10 +74,10 @@ describe('jobMatches.save', () => {
     const t = convexTest(schema, modules);
     const as = t.withIdentity({ tokenIdentifier: 'owner' });
     const id = await as.mutation(api.jobMatches.save, { match: match() });
-    await t.run((ctx) => ctx.db.patch(id, { saved: true, reviewedAt: 1 }));
+    await t.run((ctx) => ctx.db.patch(id, { saved: true, reviewedAt: 1, expiresAt: 5 }));
     await as.mutation(api.jobMatches.save, { match: match({ matchScore: 90 }) });
     const row = await t.run((ctx) => ctx.db.get(id));
-    expect(row).toMatchObject({ saved: true, reviewedAt: 1, matchScore: 90 });
+    expect(row).toMatchObject({ saved: true, reviewedAt: 1, expiresAt: 5, matchScore: 90 });
   });
 
   it('saves a match with no company', async () => {
