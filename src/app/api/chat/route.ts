@@ -4,7 +4,7 @@ import { createUIMessageStreamResponse } from 'ai'
 import { mastra } from '@/mastra'
 import { NextResponse } from 'next/server'
 import { RequestContext } from '@mastra/core/request-context'
-import { guardOwner } from '../_lib/guardOwner'
+import { guardSignedIn } from '../_lib/guardSignedIn'
 
 // Registry key from src/mastra/index.ts; used by both the stream and the history load.
 const AGENT_ID = 'assistantAgent'
@@ -12,7 +12,7 @@ const THREAD_ID = 'assistant-thread'
 const RESOURCE_ID = 'jobhunt-chat'
 
 export async function POST(req: Request) {
-  const session = await guardOwner(req)
+  const session = await guardSignedIn(req)
   if (session instanceof Response) return session
   const params = await req.json()
   // Built server-side and passed after the body spread, so a client-sent requestContext is overwritten.
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const denied = await guardOwner(req)
+  const denied = await guardSignedIn(req)
   if (denied instanceof Response) return denied
   const memory = await mastra.getAgentById(AGENT_ID).getMemory()
   let response = null

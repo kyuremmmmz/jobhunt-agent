@@ -1,4 +1,4 @@
-export type AccessDecision = 'allow' | 'sign-in' | 'unauthorized' | 'forbidden';
+export type AccessDecision = 'allow' | 'sign-in' | 'unauthorized';
 
 export const SIGN_IN_PATH = '/sign-in';
 
@@ -6,17 +6,18 @@ const isPublicPath = (path: string) =>
   path === SIGN_IN_PATH || path.startsWith(`${SIGN_IN_PATH}/`);
 const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
 
-/** Single-owner access rule. Fails closed when `ownerId` is unset. */
+/**
+ * Any signed-in Clerk user is allowed. Who can sign up is controlled in Clerk
+ * (Configure → Restrictions → Sign-up mode: Restricted).
+ */
 export function decideAccess({
   path,
   userId,
-  ownerId,
 }: {
   path: string;
   userId: string | null | undefined;
-  ownerId: string | undefined;
 }): AccessDecision {
   if (isPublicPath(path)) return 'allow';
   if (!userId) return isApiPath(path) ? 'unauthorized' : 'sign-in';
-  return ownerId && userId === ownerId ? 'allow' : 'forbidden';
+  return 'allow';
 }
