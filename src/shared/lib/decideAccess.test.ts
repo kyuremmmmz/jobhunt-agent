@@ -35,4 +35,17 @@ describe('decideAccess', () => {
   it('does not treat lookalike paths as public', () => {
     expect(decideAccess({ path: '/sign-injection', userId: null, ownerId })).toBe('sign-in');
   });
+
+  it('treats /api and /api/ as api routes when signed out', () => {
+    expect(decideAccess({ path: '/api', userId: null, ownerId })).toBe('unauthorized');
+    expect(decideAccess({ path: '/api/', userId: null, ownerId })).toBe('unauthorized');
+  });
+
+  it('allows a signed-out /sign-in/', () => {
+    expect(decideAccess({ path: '/sign-in/', userId: null, ownerId })).toBe('allow');
+  });
+
+  it('answers signed-out api requests with unauthorized when owner is unset', () => {
+    expect(decideAccess({ path: '/api/chat', userId: null, ownerId: undefined })).toBe('unauthorized');
+  });
 });

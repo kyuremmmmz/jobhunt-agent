@@ -1,6 +1,9 @@
 export type AccessDecision = 'allow' | 'sign-in' | 'unauthorized' | 'forbidden';
 
-const isPublicPath = (path: string) => path === '/sign-in' || path.startsWith('/sign-in/');
+export const SIGN_IN_PATH = '/sign-in';
+
+const isPublicPath = (path: string) =>
+  path === SIGN_IN_PATH || path.startsWith(`${SIGN_IN_PATH}/`);
 const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
 
 /** Single-owner access rule. Fails closed when `ownerId` is unset. */
