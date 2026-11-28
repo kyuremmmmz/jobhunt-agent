@@ -7,7 +7,7 @@ import type { Id } from '../_generated/dataModel';
 import type { Result } from '../lib/result';
 import type { JobMatch } from '../../src/shared/schemas/job-match';
 
-const modules = import.meta.glob('../**/*.*s');
+const modules = import.meta.glob('/convex/**/*.*s');
 
 function dataOf(res: Result<Id<'jobMatches'>>): Id<'jobMatches'> {
   if (!res.ok) throw new Error(`expected ok, got ${res.error}`);

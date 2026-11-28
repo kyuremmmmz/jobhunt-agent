@@ -89,11 +89,12 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 |---|---|
 | `src/app/` | Next.js routes, layouts, and page composition (thin — see Layout) |
 | `src/views/`, `src/features/`, `src/entities/` | UI, forms, and client-side state, per the FSD Layout above |
-| `convex/<feature>.ts` | Public queries and mutations for a feature, plus small internal functions that belong to it |
-| `convex/model/<feature>.ts` | Business rules, database helpers, `toSomething` mappers, and type aliases for one feature; receive the owner as an argument |
+| `convex/<feature>/queries.ts` · `mutations.ts` · `actions.ts` | Public, thin Convex functions for a feature (one file per function type), plus small internal functions that belong to it |
+| `convex/<feature>/model.ts` | Business rules, database helpers, `toSomething` mappers, type aliases, and validators for one feature; receive the owner as an argument |
+| `convex/<feature>/<feature>.test.ts` | Tests beside the feature they cover |
 | `convex/lib/` | Shared backend helpers: authentication (`getOwner`), `result.ts` (`ok`/`err`/`resultOf`), `validators.ts` for cross-feature primitives |
 | `convex/integrations/<provider>.ts` | Provider-specific requests and response mapping |
-| `convex/schema.ts` | Convex tables and indexes (imports feature validators from `model/`) |
+| `convex/schema.ts` | Convex tables and indexes (imports feature validators from `<feature>/model`) |
 | `convex/http.ts` and `convex/crons.ts` | HTTP routing and recurring schedules |
 | `convex/_generated/` | Convex-generated API references and types. Regenerate these through Convex tooling; never edit. |
 

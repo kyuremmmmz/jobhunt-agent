@@ -5,7 +5,7 @@ import { api } from '../_generated/api';
 import schema from '../schema';
 import type { Doc } from '../_generated/dataModel';
 
-const modules = import.meta.glob('../**/*.*s');
+const modules = import.meta.glob('/convex/**/*.*s');
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 5, 15, 12);
 
