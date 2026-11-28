@@ -1,7 +1,6 @@
 import { v, type Infer } from 'convex/values';
 import type { QueryCtx } from '../_generated/server';
-import { applicationSummary, interview } from '../schema';
-import { toApplicationSummary, toInterview, type ApplicationDoc } from './applications';
+import { applicationSummary, interview, toApplicationSummary, toInterview, type ApplicationDoc } from './applications';
 import { jobMatchSummary, toJobMatchSummary, type JobMatchDoc } from './jobMatches';
 
 export const dashboardData = v.object({
@@ -26,6 +25,7 @@ export type Interview = DashboardData['interviews'][number];
 export type DashboardInput = { matches: JobMatchDoc[]; applications: ApplicationDoc[]; now: number };
 export type DashboardStatsInput = DashboardInput & { interviews: Interview[] };
 
+const READ_LIMIT = 500;
 const DAY_MS = 86_400_000;
 const EXPIRING_DAYS = 7;
 const TOP_MATCHES = 3;
@@ -69,18 +69,16 @@ export function toDashboard({ matches, applications, now }: DashboardInput): Das
   };
 }
 
-const LIMIT = 500;
-
 export async function getDashboard(ctx: QueryCtx, owner: string, now: number) {
   const matches = await ctx.db
     .query('jobMatches')
     .withIndex('by_ownerTokenIdentifier_and_matchScore', (q) => q.eq('ownerTokenIdentifier', owner))
     .order('desc')
-    .take(LIMIT);
+    .take(READ_LIMIT);
   const applications = await ctx.db
     .query('applications')
     .withIndex('by_ownerTokenIdentifier', (q) => q.eq('ownerTokenIdentifier', owner))
     .order('desc')
-    .take(LIMIT);
+    .take(READ_LIMIT);
   return toDashboard({ matches, applications, now });
 }

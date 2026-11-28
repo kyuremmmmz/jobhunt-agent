@@ -2,14 +2,18 @@ import { zodToConvex } from 'convex-helpers/server/zod4';
 import { v } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
-import { eligibility } from '../schema';
-import type { JobMatch } from '../../src/shared/schemas/job-match';
-import { jobMatchSchema } from '../../src/shared/schemas/job-match';
+import { jobMatchSchema, type JobMatch } from '../../src/shared/schemas/job-match';
 
 export type JobMatchDoc = Doc<'jobMatches'>;
 export type JobMatchId = Id<'jobMatches'>;
 
 export const jobMatchInput = zodToConvex(jobMatchSchema);
+
+export const eligibility = v.union(
+  v.literal('ELIGIBLE'),
+  v.literal('POTENTIALLY_ELIGIBLE'),
+  v.literal('NOT_ELIGIBLE'),
+);
 
 export const jobMatchSummary = v.object({
   id: v.id('jobMatches'),
