@@ -1,5 +1,5 @@
 import { createScorer, notScorable } from '@mastra/core/evals';
-import type { JobMatch } from '../schemas/job-match';
+import type { JobMatch } from '../../shared/schemas/job-match';
 import { normalizeSkill, readJobMatch } from './read-job-match';
 import { allowedRecommendations, copiesPromptExample, weightedScore } from './job-match-rules';
 

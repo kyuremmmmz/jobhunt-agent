@@ -1,7 +1,7 @@
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { jobMatchingAgent } from '../agents/matching-agent';
-import { jobMatchSchema } from '../schemas/job-match';
+import { jobMatchSchema } from '../../shared/schemas/job-match';
 
 // Wraps the structured matching agent so the chat agent gets a typed result to explain in plain language.
 export const matchJobTool = createTool({

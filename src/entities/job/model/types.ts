@@ -1,4 +1,4 @@
-// Mirrors jobMatchSchema in src/mastra/schemas (client code must not import @/mastra).
+// Mirrors jobMatchSchema in src/shared/schemas/job-match.ts.
 export type Eligibility = 'ELIGIBLE' | 'POTENTIALLY_ELIGIBLE' | 'NOT_ELIGIBLE';
 export type Confidence = 'HIGH' | 'MEDIUM' | 'LOW';
 

@@ -155,6 +155,13 @@ Return structured JSON following this conceptual format:
     "workArrangement": 100,
     "careerAlignment": 75
   },
+  "job": {
+    "title": "Frontend Engineer",
+    "company": "Acme",
+    "workArrangement": "Remote",
+    "employmentType": "Full-time",
+    "salary": null
+  },
   "matchedSkills": [
     "TypeScript",
     "React",
@@ -197,6 +204,7 @@ The values above are illustrative, not a real candidate assessment.
 - Clearly identify uncertainty.
 - Treat eligibility as separate from compatibility.
 - Never submit applications, contact recruiters, or modify candidate information.
+- Extract the job's title, company, work arrangement, employment type, and salary from the posting into \`job\`. Use null for \`company\` and \`salary\` when absent, and "Unknown" for the other fields.
 - Return valid structured output without unnecessary conversational text.
 
 ## Success Criteria

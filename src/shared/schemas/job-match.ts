@@ -22,6 +22,19 @@ export const jobMatchSchema = z.object({
     workArrangement: criterionScore,
     careerAlignment: criterionScore,
   }),
+  job: z.object({
+    title: z
+      .string()
+      .describe('Job title from the posting. Write "Unknown" if the posting does not say.'),
+    company: z.string().nullable(),
+    workArrangement: z
+      .string()
+      .describe('Work arrangement (e.g. Remote, Hybrid, On-site). Write "Unknown" if the posting does not say.'),
+    employmentType: z
+      .string()
+      .describe('Employment type (e.g. Full-time, Contract). Write "Unknown" if the posting does not say.'),
+    salary: z.string().nullable(),
+  }),
   matchedSkills: z.array(z.string()),
   transferableSkills: z.array(z.string()),
   missingRequiredSkills: z.array(z.string()),

@@ -1,6 +1,6 @@
 import { Agent } from '@mastra/core/agent';
 import { tokenLimiter } from '../tokens/token-limiter';
-import { jobMatchSchema } from '../schemas/job-match';
+import { jobMatchSchema } from '../../shared/schemas/job-match';
 import { matchingInstructions } from './matching-instructions';
 import { guardRailNormalizer, promptInjectionGuard } from '../guard/normalizer';
 
