@@ -68,11 +68,20 @@ Imports point down only: `app → views → widgets → features → entities �
 Convex is the app database. No Supabase/Postgres client in app code. (Mastra's
 own memory/trace storage is configured in `src/mastra/` and is separate.)
 
-- Tables, indexes, and validators live in `convex/schema.ts`. Every Convex
-  function declares `args` (and `returns` where practical) with `v` validators.
-- Data access is a Convex function in `convex/<table>.ts` — `query` for reads,
-  `mutation` for writes, `action` only for external calls (fetch, LLMs). Use
-  `internal*` variants for anything the browser must not call.
+- Layout under `convex/`: `schema.ts` (tables, indexes), `<table>.ts` public
+  functions, `services/` logic, `mappers/` doc-to-DTO shaping, `validators/`
+  shared `v` validators, `lib/` helpers (`auth`, `result`). Every function
+  declares `args` and `returns` with `v` validators.
+- Rules:
+  1. Public functions stay thin: `getOwner` -> `err('UNAUTHENTICATED')` if
+     null -> service call -> `ok(...)`. `query` for reads, `mutation` for
+     writes, `action` only for external calls (fetch, LLMs); use `internal*`
+     variants for anything the browser must not call.
+  2. Services own the logic and receive the owner as an argument; they never
+     read auth themselves.
+  3. Mappers shape DB docs into the output types; no logic in public files.
+  4. Every public function returns `Result<T>` via `ok`/`err` from
+     `lib/result.ts`, with `returns: resultOf(validator)`.
 - `src/shared/api/convex/` is the single import point: it re-exports `api`
   (and `internal`, server-only) from `convex/_generated` and holds the
   `ConvexHttpClient` for non-React server code. Slices import

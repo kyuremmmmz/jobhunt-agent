@@ -2,23 +2,7 @@ import { v } from 'convex/values';
 
 const nullableString = v.union(v.string(), v.null());
 
-const eligibility = v.union(
-  v.literal('ELIGIBLE'),
-  v.literal('POTENTIALLY_ELIGIBLE'),
-  v.literal('NOT_ELIGIBLE'),
-);
-
-export const jobMatchSummary = v.object({
-  id: v.id('jobMatches'),
-  title: v.string(),
-  company: v.string(),
-  workArrangement: v.string(),
-  salary: nullableString,
-  matchScore: v.number(),
-  eligibility,
-});
-
-const applicationStage = v.union(
+export const applicationStage = v.union(
   v.literal('SAVED'),
   v.literal('PREPARING'),
   v.literal('APPLIED'),
@@ -35,7 +19,7 @@ export const applicationSummary = v.object({
   stage: applicationStage,
 });
 
-const interview = v.object({
+export const interview = v.object({
   id: v.string(),
   title: v.string(),
   company: v.string(),
@@ -44,7 +28,7 @@ const interview = v.object({
   timeZone: v.string(),
 });
 
-const checklistItem = v.object({ id: v.string(), label: v.string(), done: v.boolean() });
+export const checklistItem = v.object({ id: v.string(), label: v.string(), done: v.boolean() });
 
 export const timelineEvent = v.object({
   id: v.id('applicationTimelineEvents'),
@@ -60,22 +44,6 @@ export const applicationDetail = applicationSummary.extend({
   timeline: v.array(timelineEvent),
 });
 
-export const dashboardData = v.object({
-  stats: v.object({
-    matchesToReview: v.number(),
-    newMatchesToday: v.number(),
-    applications: v.number(),
-    activeApplications: v.number(),
-    interviews: v.number(),
-    savedJobs: v.number(),
-    savedJobsExpiring: v.number(),
-  }),
-  topMatches: v.array(jobMatchSummary),
-  interviews: v.array(interview),
-  applications: v.array(applicationSummary),
-});
-
-export const setJobSavedArgs = v.object({ jobMatchId: v.id('jobMatches'), saved: v.boolean() });
 export const createApplicationArgs = applicationSummary.omit('id');
 export const setApplicationStageArgs = v.object({ applicationId: v.id('applications'), stage: applicationStage });
 export const setChecklistItemDoneArgs = v.object({

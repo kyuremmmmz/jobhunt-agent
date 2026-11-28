@@ -2,7 +2,7 @@ import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 import { zodToConvexFields } from 'convex-helpers/server/zod4';
 import { jobMatchSchema } from '../src/shared/schemas/job-match';
-import { applicationDetail, timelineEvent } from './contracts';
+import { applicationDetail, timelineEvent } from './validators/application';
 
 // Future authenticated functions derive ownership from the identity's tokenIdentifier.
 const ownerTokenIdentifier = v.string();

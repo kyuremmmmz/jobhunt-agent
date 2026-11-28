@@ -65,15 +65,21 @@ function appRow(o: AppSeed = {}): Omit<Doc<'applications'>, '_id' | '_creationTi
 
 afterEach(() => vi.useRealTimers());
 
+async function dashboardFor(t: ReturnType<typeof convexTest>) {
+  const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+  if (!res.ok) throw new Error(`expected ok, got ${res.error}`);
+  return res.data;
+}
+
 describe('dashboard.get', () => {
   it('rejects unauthenticated reads', async () => {
     const t = convexTest(schema, modules);
-    await expect(t.query(api.dashboard.get, { now: NOW })).rejects.toThrow(/Not authenticated/);
+    await expect(t.query(api.dashboard.get, { now: NOW })).resolves.toEqual({ ok: false, error: 'UNAUTHENTICATED' });
   });
 
   it('returns zeros and empty lists for a new owner', async () => {
     const t = convexTest(schema, modules);
-    const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+    const res = await dashboardFor(t);
     expect(res).toEqual({
       stats: { matchesToReview: 0, newMatchesToday: 0, applications: 0, activeApplications: 0, interviews: 0, savedJobs: 0, savedJobsExpiring: 0 },
       topMatches: [],
@@ -88,7 +94,7 @@ describe('dashboard.get', () => {
       await ctx.db.insert('jobMatches', matchRow({ owner: 'other', saved: true }));
       await ctx.db.insert('applications', appRow({ owner: 'other' }));
     });
-    const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+    const res = await dashboardFor(t);
     expect(res.stats).toEqual({ matchesToReview: 0, newMatchesToday: 0, applications: 0, activeApplications: 0, interviews: 0, savedJobs: 0, savedJobsExpiring: 0 });
     expect(res.topMatches).toEqual([]);
     expect(res.applications).toEqual([]);
@@ -100,7 +106,7 @@ describe('dashboard.get', () => {
       for (const score of [50, 90, 70]) await ctx.db.insert('jobMatches', matchRow({ score }));
       await ctx.db.insert('jobMatches', matchRow({ score: 80, company: null }));
     });
-    const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+    const res = await dashboardFor(t);
     expect(res.topMatches.map((m) => m.matchScore)).toEqual([90, 80, 70]);
     expect(res.topMatches[1]).toMatchObject({ company: 'Unknown company', workArrangement: 'Remote', salary: null, eligibility: 'ELIGIBLE' });
   });
@@ -112,7 +118,7 @@ describe('dashboard.get', () => {
     await t.run((ctx) => ctx.db.insert('jobMatches', matchRow()));
     vi.setSystemTime(NOW);
     await t.run((ctx) => ctx.db.insert('jobMatches', matchRow({ score: 71 })));
-    const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+    const res = await dashboardFor(t);
     expect(res.stats.newMatchesToday).toBe(1);
     expect(res.stats.matchesToReview).toBe(2);
   });
@@ -125,7 +131,7 @@ describe('dashboard.get', () => {
       await ctx.db.insert('jobMatches', matchRow({ saved: true, expiresAt: null, score: 72 }));
       await ctx.db.insert('jobMatches', matchRow({ saved: false, expiresAt: NOW + DAY, score: 73 }));
     });
-    const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+    const res = await dashboardFor(t);
     expect(res.stats.savedJobs).toBe(3);
     expect(res.stats.savedJobsExpiring).toBe(1);
   });
@@ -139,7 +145,7 @@ describe('dashboard.get', () => {
       await ctx.db.insert('applications', appRow({ role: 'soon', startsAt: iso(NOW + DAY) }));
       await ctx.db.insert('applications', appRow({ role: 'none' }));
     });
-    const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+    const res = await dashboardFor(t);
     expect(res.interviews.map((i) => i.title)).toEqual(['soon', 'late']);
     expect(res.interviews[0]).not.toHaveProperty('meetingUrl');
     expect(res.stats.interviews).toBe(2);
@@ -151,7 +157,7 @@ describe('dashboard.get', () => {
       for (const stage of ['SAVED', 'PREPARING', 'APPLIED', 'OFFER', 'CLOSED'] as const)
         await ctx.db.insert('applications', appRow({ stage, role: stage }));
     });
-    const res = await t.withIdentity({ tokenIdentifier: 'owner' }).query(api.dashboard.get, { now: NOW });
+    const res = await dashboardFor(t);
     expect(res.stats.applications).toBe(5);
     expect(res.stats.activeApplications).toBe(3);
     expect(res.applications.map((a) => a.stage)).toEqual(['OFFER', 'APPLIED', 'PREPARING', 'SAVED']);
