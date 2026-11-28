@@ -1,24 +1,13 @@
-import type { ApplicationSummary, Interview } from '@/entities/application';
-import type { JobMatchSummary } from '@/entities/job';
+import type { FunctionReturnType } from 'convex/server';
+import type { api } from '@/shared/api/convex';
 
-export type DashboardStats = {
-  matchesToReview: number;
-  newMatchesToday: number;
-  applications: number;
-  activeApplications: number;
-  interviews: number;
-  savedJobs: number;
-  savedJobsExpiring: number;
-};
+export type DashboardQueryResult = FunctionReturnType<typeof api.dashboard.get>;
 
-export type DashboardData = {
-  isDemo: boolean;
-  stats: DashboardStats;
-  topMatches: JobMatchSummary[];
-  interviews: Interview[];
-  applications: ApplicationSummary[];
-  companion: {
-    tip: string;
-    quickActions: string[];
-  };
-};
+export type DashboardData = Extract<DashboardQueryResult, { ok: true }>['data'];
+
+export type DashboardStats = DashboardData['stats'];
+
+export type DashboardState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; data: DashboardData };

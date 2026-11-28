@@ -1,7 +1,16 @@
-import { DEMO_DASHBOARD } from '../config/demoData';
-import type { DashboardData } from '../model/types';
+'use client';
 
-// Backend handoff point: replace the demo data with Convex queries that return DashboardData.
-export function useDashboard(): DashboardData {
-  return DEMO_DASHBOARD;
+import { useState } from 'react';
+import { useConvexAuth, useQuery } from 'convex/react';
+import { api } from '@/shared/api/convex';
+import { toDashboardState } from '../lib/toDashboardState';
+import type { DashboardState } from '../model/types';
+
+export function useDashboard(): DashboardState {
+  // Stable per mount: Convex queries can't read the clock, and a new `now`
+  // per render would resubscribe the query every render.
+  const [now] = useState(() => Date.now());
+  const { isAuthenticated } = useConvexAuth();
+  const result = useQuery(api.dashboard.get, isAuthenticated ? { now } : 'skip');
+  return toDashboardState(result);
 }
