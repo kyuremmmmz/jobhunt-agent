@@ -41,3 +41,12 @@ export type ParsedPostings = {
   postings: JobPostingInput[];
   skipped: number;
 };
+
+export type FetchSummary = {
+  keywords: string[];
+  fetched: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  failedKeywords: string[];
+};

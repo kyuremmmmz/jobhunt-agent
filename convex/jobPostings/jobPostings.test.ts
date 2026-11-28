@@ -117,3 +117,95 @@ describe('jobPostings.deleteExpired', () => {
     expect(await allPostings(t)).toHaveLength(0);
   });
 });
+
+type FreehireReply = { status: number; slugs: string[] };
+type RepliesByKeyword = Record<string, FreehireReply>;
+
+function freehireItem(slug: string) {
+  return {
+    public_slug: slug,
+    title: `Job ${slug}`,
+    company: 'Acme',
+    apply_url: `https://freehire.me/api/v1/go/${slug}`,
+    posted_at: new Date(Date.now() - DAY_MS).toISOString(),
+  };
+}
+
+function stubFreehire(replies: RepliesByKeyword) {
+  const fetchMock = vi.fn(async (input: string | URL | Request) => {
+    const keyword = new URL(String(input)).searchParams.get('q') ?? '';
+    const reply = replies[keyword] ?? { status: 200, slugs: [] };
+    if (reply.status !== 200) return new Response('', { status: reply.status });
+    return Response.json({ data: reply.slugs.map(freehireItem) });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+describe('jobPostings.fetchFromFreehire', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('saves postings from every keyword', async () => {
+    const t = convexTest(schema, modules);
+    vi.stubEnv('FREEHIRE_QUERIES', 'react,next.js');
+    stubFreehire({
+      react: { status: 200, slugs: ['react-1'] },
+      'next.js': { status: 200, slugs: ['next-1'] },
+    });
+
+    await t.action(internal.jobPostings.actions.fetchFromFreehire, {});
+
+    expect(await allPostings(t)).toHaveLength(2);
+  });
+
+  it('dedupes postings across keywords', async () => {
+    const t = convexTest(schema, modules);
+    vi.stubEnv('FREEHIRE_QUERIES', 'react,next.js');
+    stubFreehire({
+      react: { status: 200, slugs: ['shared-1'] },
+      'next.js': { status: 200, slugs: ['shared-1'] },
+    });
+
+    await t.action(internal.jobPostings.actions.fetchFromFreehire, {});
+
+    expect(await allPostings(t)).toHaveLength(1);
+  });
+
+  it('one failing keyword does not stop the others', async () => {
+    const t = convexTest(schema, modules);
+    vi.stubEnv('FREEHIRE_QUERIES', 'broken,react');
+    stubFreehire({
+      broken: { status: 500, slugs: [] },
+      react: { status: 200, slugs: ['react-1'] },
+    });
+
+    await t.action(internal.jobPostings.actions.fetchFromFreehire, {});
+
+    expect(await allPostings(t)).toHaveLength(1);
+  });
+
+  it('cleans messy keywords', async () => {
+    const t = convexTest(schema, modules);
+    vi.stubEnv('FREEHIRE_QUERIES', ' react, ,REACT,next.js ');
+    const fetchMock = stubFreehire({});
+
+    await t.action(internal.jobPostings.actions.fetchFromFreehire, {});
+
+    const keywords = fetchMock.mock.calls.map(([input]) => new URL(String(input)).searchParams.get('q'));
+    expect(keywords).toEqual(['react', 'next.js']);
+  });
+
+  it('does nothing when FREEHIRE_QUERIES is unset', async () => {
+    const t = convexTest(schema, modules);
+    vi.stubEnv('FREEHIRE_QUERIES', undefined);
+    const fetchMock = stubFreehire({});
+
+    await t.action(internal.jobPostings.actions.fetchFromFreehire, {});
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await allPostings(t)).toHaveLength(0);
+  });
+});

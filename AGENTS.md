@@ -136,7 +136,8 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
   `npx convex dev` writes both to `.env.local` and regenerates `_generated/`.
   Next also needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`,
   `NEXT_PUBLIC_CLERK_SIGN_IN_URL`. Convex env
-  (`npx convex env set`) needs `CLERK_JWT_ISSUER_DOMAIN`.
+  (`npx convex env set`) needs `CLERK_JWT_ISSUER_DOMAIN` and `FREEHIRE_QUERIES`
+  (comma-separated job search keywords for the 6-hourly freehire cron).
 
 <!-- convex-ai-start -->
 
