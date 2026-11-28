@@ -1,23 +1,12 @@
 import { v } from 'convex/values';
 
 const nullableString = v.union(v.string(), v.null());
-const criterionScore = v.union(v.number(), v.null());
 
 const eligibility = v.union(
   v.literal('ELIGIBLE'),
   v.literal('POTENTIALLY_ELIGIBLE'),
   v.literal('NOT_ELIGIBLE'),
 );
-
-const confidence = v.union(v.literal('HIGH'), v.literal('MEDIUM'), v.literal('LOW'));
-
-const matchCriteria = v.object({
-  skills: criterionScore,
-  experience: criterionScore,
-  salary: criterionScore,
-  workArrangement: criterionScore,
-  careerAlignment: criterionScore,
-});
 
 export const jobMatchSummary = v.object({
   id: v.id('jobMatches'),
@@ -27,22 +16,6 @@ export const jobMatchSummary = v.object({
   salary: nullableString,
   matchScore: v.number(),
   eligibility,
-});
-
-export const jobMatchDetail = jobMatchSummary.extend({
-  employmentType: v.string(),
-  confidence,
-  summary: v.string(),
-  reasoning: v.string(),
-  criteria: matchCriteria,
-  matchedSkills: v.array(v.string()),
-  missingRequiredSkills: v.array(v.string()),
-  missingPreferredSkills: v.array(v.string()),
-});
-
-export const jobsBrowserData = v.object({
-  jobs: v.array(jobMatchDetail),
-  savedJobIds: v.array(jobMatchSummary.fields.id),
 });
 
 const applicationStage = v.union(
@@ -100,7 +73,6 @@ export const dashboardData = v.object({
   topMatches: v.array(jobMatchSummary),
   interviews: v.array(interview),
   applications: v.array(applicationSummary),
-  companion: v.object({ tip: v.string(), quickActions: v.array(v.string()) }),
 });
 
 export const setJobSavedArgs = v.object({ jobMatchId: v.id('jobMatches'), saved: v.boolean() });

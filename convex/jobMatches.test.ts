@@ -1,0 +1,99 @@
+// @vitest-environment edge-runtime
+import { convexTest } from 'convex-test';
+import { describe, expect, it } from 'vitest';
+import { api } from './_generated/api';
+import schema from './schema';
+import type { JobMatch } from '../src/shared/schemas/job-match';
+
+const modules = import.meta.glob('./**/*.*s');
+
+function match(overrides: { company?: string | null; title?: string; matchScore?: number } = {}): JobMatch {
+  const { company = 'Acme', title = 'Frontend Engineer', matchScore = 70 } = overrides;
+  return {
+    jobId: 'job-1',
+    matchScore,
+    eligibility: 'ELIGIBLE',
+    recommendation: 'GOOD_MATCH',
+    criteria: { skills: 80, experience: 70, salary: null, workArrangement: 100, careerAlignment: 60 },
+    job: { title, company, workArrangement: 'Remote', employmentType: 'Full-time', salary: null },
+    matchedSkills: ['React'],
+    transferableSkills: [],
+    missingRequiredSkills: [],
+    missingPreferredSkills: [],
+    eligibilityIssues: [],
+    strengths: ['Strong React'],
+    risks: [],
+    applicationReadiness: {
+      ready: true,
+      experienceToEmphasize: [],
+      projectsToHighlight: [],
+      clarificationsNeeded: [],
+      suggestedImprovements: [],
+      questionsBeforeApplying: [],
+    },
+    reasoning: 'Good fit',
+    confidence: 'HIGH',
+  };
+}
+
+describe('jobMatches.save', () => {
+  it('rejects unauthenticated saves', async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.mutation(api.jobMatches.save, { match: match() })).rejects.toThrow(/Not authenticated/);
+  });
+
+  it('inserts a new match owned by the caller', async () => {
+    const t = convexTest(schema, modules);
+    const id = await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.save, { match: match() });
+    const row = await t.run((ctx) => ctx.db.get(id));
+    expect(row).toMatchObject({
+      ownerTokenIdentifier: 'owner',
+      saved: false,
+      reviewedAt: null,
+      expiresAt: null,
+      matchScore: 70,
+    });
+  });
+
+  it('upserts the same job regardless of case and spacing', async () => {
+    const t = convexTest(schema, modules);
+    const as = t.withIdentity({ tokenIdentifier: 'owner' });
+    const first = await as.mutation(api.jobMatches.save, { match: match() });
+    const before = await t.run((ctx) => ctx.db.get(first));
+    const second = await as.mutation(api.jobMatches.save, {
+      match: match({ company: ' acme ', title: 'frontend  engineer', matchScore: 85 }),
+    });
+    const rows = await t.run((ctx) => ctx.db.query('jobMatches').collect());
+    expect(second).toBe(first);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].matchScore).toBe(85);
+    expect(rows[0]._creationTime).toBe(before!._creationTime);
+  });
+
+  it('keeps saved and reviewedAt on re-score', async () => {
+    const t = convexTest(schema, modules);
+    const as = t.withIdentity({ tokenIdentifier: 'owner' });
+    const id = await as.mutation(api.jobMatches.save, { match: match() });
+    await t.run((ctx) => ctx.db.patch(id, { saved: true, reviewedAt: 1 }));
+    await as.mutation(api.jobMatches.save, { match: match({ matchScore: 90 }) });
+    const row = await t.run((ctx) => ctx.db.get(id));
+    expect(row).toMatchObject({ saved: true, reviewedAt: 1, matchScore: 90 });
+  });
+
+  it('saves a match with no company', async () => {
+    const t = convexTest(schema, modules);
+    const id = await t
+      .withIdentity({ tokenIdentifier: 'owner' })
+      .mutation(api.jobMatches.save, { match: match({ company: null }) });
+    const row = await t.run((ctx) => ctx.db.get(id));
+    expect(row?.dedupeKey.startsWith('unknown|')).toBe(true);
+  });
+
+  it('does not merge across owners', async () => {
+    const t = convexTest(schema, modules);
+    await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.save, { match: match() });
+    await t.withIdentity({ tokenIdentifier: 'other' }).mutation(api.jobMatches.save, { match: match() });
+    const rows = await t.run((ctx) => ctx.db.query('jobMatches').collect());
+    expect(rows).toHaveLength(2);
+  });
+});
