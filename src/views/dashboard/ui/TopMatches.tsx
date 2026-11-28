@@ -14,7 +14,11 @@ export function TopMatches({ matches }: { matches: JobMatchSummary[] }) {
     >
       {matches.length === 0 ? (
         <p className="px-6 py-8 text-sm text-ink-secondary">
-          No matches yet. Use Find matches to score open roles against your resume.
+          No matches yet. Paste a job into{' '}
+          <Link href="/chat" className="font-medium text-primary underline-offset-4 hover:underline">
+            chat
+          </Link>{' '}
+          to score it.
         </p>
       ) : (
         <ul className="divide-y">

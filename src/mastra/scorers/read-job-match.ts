@@ -1,5 +1,5 @@
 import type { ScorerRunOutputForAgent } from '@mastra/core/evals';
-import { jobMatchSchema, type JobMatch } from '../schemas/job-match';
+import { jobMatchSchema, type JobMatch } from '../../shared/schemas/job-match';
 
 // Structured output arrives as the JSON text of the last assistant message.
 export function readJobMatch(output: ScorerRunOutputForAgent): JobMatch | null {

@@ -1,4 +1,4 @@
-import type { JobMatch } from '../schemas/job-match';
+import type { JobMatch } from '../../shared/schemas/job-match';
 
 type Recommendation = JobMatch['recommendation'];
 type Criterion = keyof JobMatch['criteria'];
