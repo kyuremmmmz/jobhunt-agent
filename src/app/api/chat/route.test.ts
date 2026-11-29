@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RequestContext } from '@mastra/core/request-context'
+
+type StreamOptions = {
+  params: { requestContext: RequestContext }
+  onError: (error: unknown) => string
+}
+
+const authMock = vi.fn()
+vi.mock('@clerk/nextjs/server', () => ({ auth: () => authMock() }))
+
+const readModelKeys = vi.fn()
+const { ModelKeyStoreUnavailable } = vi.hoisted(() => ({
+  ModelKeyStoreUnavailable: class extends Error {},
+}))
+vi.mock('../_lib/modelKeyStore', () => ({
+  readModelKeys: (...args: unknown[]) => readModelKeys(...args),
+  ModelKeyStoreUnavailable,
+}))
+
+const handleChatStream = vi.fn()
+vi.mock('@mastra/ai-sdk', () => ({
+  handleChatStream: (options: StreamOptions) => handleChatStream(options),
+}))
+vi.mock('@mastra/ai-sdk/ui', () => ({ toAISdkMessages: () => [] }))
+vi.mock('ai', () => ({
+  createUIMessageStreamResponse: () => new Response('stream'),
+}))
+vi.mock('../../../mastra', () => ({ mastra: {} }))
+
+import { POST } from './route'
+import { MODEL_KEYS_CONTEXT_KEY } from '../../../mastra/models/resolveModels'
+
+const RAW_KEY = 'sk-secret-key-abcd1234'
+
+const storedKey = {
+  id: 'k1',
+  provider: 'google',
+  apiKey: RAW_KEY,
+  last4: '1234',
+  savedAt: 1,
+}
+
+function chatRequest(): Request {
+  return new Request('http://localhost/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({ messages: [] }),
+  })
+}
+
+function lastStreamOptions(): StreamOptions {
+  return handleChatStream.mock.calls.at(-1)?.[0] as StreamOptions
+}
+
+describe('POST /api/chat', () => {
+  beforeEach(() => {
+    authMock.mockReset()
+    readModelKeys.mockReset()
+    handleChatStream.mockReset()
+    authMock.mockResolvedValue({ userId: 'user_1', sessionClaims: {}, getToken: vi.fn() })
+    handleChatStream.mockResolvedValue(new ReadableStream())
+  })
+
+  it('answers 409 NO_MODEL_KEY before any model call when no key is saved', async () => {
+    readModelKeys.mockResolvedValue([])
+    const res = await POST(chatRequest())
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ code: 'NO_MODEL_KEY' })
+    expect(handleChatStream).not.toHaveBeenCalled()
+  })
+
+  it('answers 503 when the key store is unreachable', async () => {
+    readModelKeys.mockRejectedValue(new ModelKeyStoreUnavailable())
+    const res = await POST(chatRequest())
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ code: 'KEY_STORE_UNAVAILABLE' })
+    expect(handleChatStream).not.toHaveBeenCalled()
+  })
+
+  it('puts a key getter on the request context, never the keys themselves', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    await POST(chatRequest())
+    const { requestContext } = lastStreamOptions().params
+    const getModelKeys = requestContext.get(MODEL_KEYS_CONTEXT_KEY) as () => Promise<unknown>
+    expect(typeof getModelKeys).toBe('function')
+    await expect(getModelKeys()).resolves.toEqual([storedKey])
+    expect(readModelKeys).toHaveBeenCalledOnce()
+    const contextValues = JSON.stringify(Object.fromEntries(requestContext.entries()))
+    expect(contextValues).not.toContain(RAW_KEY)
+  })
+
+  it('sends only the error code to the client and logs only the code', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await POST(chatRequest())
+    const providerError = Object.assign(new Error(`bad key ${RAW_KEY}`), { statusCode: 401 })
+    expect(lastStreamOptions().onError(providerError)).toBe('MODEL_KEY_REJECTED')
+    expect(JSON.stringify(logged.mock.calls)).not.toContain(RAW_KEY)
+    logged.mockRestore()
+  })
+})

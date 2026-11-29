@@ -1,23 +1,56 @@
 import { handleChatStream } from '@mastra/ai-sdk'
 import { toAISdkMessages } from '@mastra/ai-sdk/ui'
 import { createUIMessageStreamResponse } from 'ai'
-import { mastra } from '@/mastra'
 import { NextResponse } from 'next/server'
 import { RequestContext } from '@mastra/core/request-context'
+import { mastra } from '../../../mastra'
+import { toChatErrorCode } from '../../../mastra/models/chatErrorCode'
+import {
+  MODEL_KEYS_CONTEXT_KEY,
+  type GetModelKeys,
+} from '../../../mastra/models/resolveModels'
+import type { StoredModelKey } from '../../../shared/model/modelKey'
 import { guardSignedIn } from '../_lib/guardSignedIn'
+import { ModelKeyStoreUnavailable, readModelKeys } from '../_lib/modelKeyStore'
 
 // Registry key from src/mastra/index.ts; used by both the stream and the history load.
 const AGENT_ID = 'assistantAgent'
 const THREAD_ID = 'assistant-thread'
 const RESOURCE_ID = 'jobhunt-chat'
 
+/** The user's saved keys, or the error Response to send back (409 none saved, 503 Clerk down). */
+async function loadModelKeys(userId: string): Promise<StoredModelKey[] | Response> {
+  try {
+    const keys = await readModelKeys(userId)
+    if (keys.length === 0) {
+      return NextResponse.json({ code: 'NO_MODEL_KEY' }, { status: 409 })
+    }
+    return keys
+  } catch (error) {
+    if (error instanceof ModelKeyStoreUnavailable) {
+      return NextResponse.json({ code: 'KEY_STORE_UNAVAILABLE' }, { status: 503 })
+    }
+    throw error
+  }
+}
+
+/** Streams a fixed code to the client; provider errors can carry request details, so log the code only. */
+function toClientError(error: unknown): string {
+  const code = toChatErrorCode(error)
+  console.error('chat stream failed', { code })
+  return code
+}
+
 export async function POST(req: Request) {
   const session = await guardSignedIn(req)
   if (session instanceof Response) return session
+  const { userId, sessionClaims, getToken } = session
+  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const keys = await loadModelKeys(userId)
+  if (keys instanceof Response) return keys
   const params = await req.json()
   // Built server-side and passed after the body spread, so a client-sent requestContext is overwritten.
-  // Holds a getter, never the token itself; the tool fetches it on demand.
-  const { sessionClaims, getToken } = session
+  // Holds getters, never the token or the keys; tools and agents call them on demand.
   const requestContext = new RequestContext()
   requestContext.set('getConvexToken', (): Promise<string | null> =>
     // Same choice as convex/react-clerk: Convex integration (aud=convex) vs the 'convex' JWT template.
@@ -27,10 +60,14 @@ export async function POST(req: Request) {
       ? getToken({ expiresInSeconds: 120 })
       : getToken({ template: 'convex' }),
   )
+  // Keys were read once above; every agent and guard in this request resolves models from this getter.
+  const getModelKeys: GetModelKeys = async () => keys
+  requestContext.set(MODEL_KEYS_CONTEXT_KEY, getModelKeys)
   const stream = await handleChatStream({
     mastra,
     agentId: AGENT_ID,
     version: 'v7',
+    onError: toClientError,
     params: {
       ...params,
       requestContext,

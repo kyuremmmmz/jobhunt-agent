@@ -62,7 +62,7 @@ export const matchJobTool = createTool({
   execute: async ({ candidateProfile, jobPosting }, { abortSignal, requestContext }) => {
     const response = await jobMatchingAgent.generate(
       `## Candidate profile\n\n${candidateProfile}\n\n## Job posting\n\n${jobPosting}`,
-      { structuredOutput: { schema: jobMatchSchema }, abortSignal },
+      { structuredOutput: { schema: jobMatchSchema }, abortSignal, requestContext },
     );
     const match = response.object;
     await saveMatchQuietly(match, requestContext?.get('getConvexToken') as (() => Promise<string | null>) | undefined);
