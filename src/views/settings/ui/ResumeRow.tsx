@@ -4,10 +4,12 @@ import { useRef } from 'react';
 import { FileText, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DISPLAY_TIME_ZONE } from '@/shared/config/time';
+import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { formatDate } from '@/shared/lib/date';
 import { ConfirmDeleteDialog, ConfirmDialog, PendingLabel } from '@/shared/ui';
 import { RESUME_ACCEPT } from '../config/settingsOptions';
 import type { SettingsFormState } from '../hooks/useSettingsForm';
+import { brainStatusLine, type BrainStatusTone } from '../lib/brainStatusLine';
 import type { ResumeState } from '../model/types';
 
 type ResumeRowProps = {
@@ -20,6 +22,35 @@ const STATUS_TEXT: Record<ResumeState, string> = {
   invalid: 'Use a PDF or Word file up to 5 MB.',
   failed: "Couldn't upload. Check your connection and try again.",
 };
+
+const BRAIN_TONE_CLASS: Record<BrainStatusTone, string> = {
+  muted: 'text-xs text-muted-foreground',
+  error: 'text-xs text-destructive',
+};
+
+function BrainStatusLine({ form }: ResumeRowProps) {
+  const retry = useAsyncAction();
+  const line = brainStatusLine(form.values.resume !== null, form.brainResume);
+  if (!line) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <p role="status" className={BRAIN_TONE_CLASS[line.tone]}>{line.text}</p>
+      {line.showRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={retry.isPending}
+          aria-busy={retry.isPending}
+          onClick={() => void retry.run(form.retryBrainResume)}
+        >
+          <PendingLabel isPending={retry.isPending} label="Retry" pendingLabel="Retrying…" />
+        </Button>
+      )}
+    </div>
+  );
+}
 
 function ReplaceResumeDialog({ form }: ResumeRowProps) {
   const current = form.values.resume?.fileName ?? 'your resume';
@@ -104,6 +135,7 @@ export function ResumeRow({ form }: ResumeRowProps) {
       >
         {STATUS_TEXT[status]}
       </p>
+      <BrainStatusLine form={form} />
       <ReplaceResumeDialog form={form} />
     </div>
   );

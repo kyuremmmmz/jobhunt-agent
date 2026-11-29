@@ -41,6 +41,15 @@ export const resumeFile = v.object({
   updatedAt: v.string(),
 });
 
+// Server-only: a short-lived download link for the signed-in user's own resume.
+export const resumeDownload = v.object({
+  url: v.string(),
+  fileName: v.string(),
+  contentType: v.string(),
+  // When this file was set; tells the server which upload a copy of the text came from.
+  updatedAt: v.string(),
+});
+
 export const settingsView = settingsInput.extend({
   resume: v.union(resumeFile, v.null()),
 });
@@ -53,3 +62,4 @@ export const setResumeArgs = v.object({
 export type SettingsInput = Infer<typeof settingsInput>;
 export type SettingsView = Infer<typeof settingsView>;
 export type StoredResume = Infer<typeof storedResume>;
+export type ResumeDownload = Infer<typeof resumeDownload>;

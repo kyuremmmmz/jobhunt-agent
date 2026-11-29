@@ -2,6 +2,7 @@
 
 import { CardListSkeleton, PageHeader } from '@/shared/ui';
 import { useSettingsForm, type SettingsFormState } from '../hooks/useSettingsForm';
+import { AiProviderSection } from './AiProviderSection';
 import { NotificationsSection } from './NotificationsSection';
 import { PreferencesSection } from './PreferencesSection';
 import { ProfileSection } from './ProfileSection';
@@ -53,9 +54,11 @@ export function SettingsPage() {
     <div className="flex max-w-[768px] flex-col gap-6">
       <PageHeader
         title="Settings"
-        description="Your profile, resume, and what counts as a good match."
+        description="Your profile, resume, AI key, and what counts as a good match."
       />
       <SettingsBody form={form} />
+      {/* Outside the profile form: keys save one change at a time and have their own Add key form. */}
+      <AiProviderSection />
     </div>
   );
 }

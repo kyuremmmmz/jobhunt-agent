@@ -1,4 +1,4 @@
-import type { SettingsDoc, SettingsView } from './model';
+import type { ResumeDownload, SettingsDoc, SettingsView, StoredResume } from './model';
 
 export function toSettingsView(doc: SettingsDoc): SettingsView {
   return {
@@ -16,5 +16,18 @@ export function toSettingsView(doc: SettingsDoc): SettingsView {
           updatedAt: doc.resume.updatedAt,
         }
       : null,
+  };
+}
+
+export function toResumeDownload(
+  url: string,
+  resume: StoredResume,
+  contentType: string,
+): ResumeDownload {
+  return {
+    url,
+    fileName: resume.fileName,
+    contentType,
+    updatedAt: resume.updatedAt,
   };
 }

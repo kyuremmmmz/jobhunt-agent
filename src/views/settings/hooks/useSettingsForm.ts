@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  useBrainResume,
   useSettings,
   useSettingsMutations,
   type NotificationKey,
@@ -29,6 +30,7 @@ function toInput(settings: Settings): SettingsInput {
 export function useSettingsForm() {
   const remote = useSettings();
   const mutations = useSettingsMutations();
+  const brainResume = useBrainResume();
   const saved = remote.status === 'ready' ? (remote.data ?? EMPTY_SETTINGS) : EMPTY_SETTINGS;
   // Unsaved edits. The resume always comes from Convex because it uploads on its own.
   const [draft, setDraft] = useState<Settings | null>(null);
@@ -61,7 +63,10 @@ export function useSettingsForm() {
   async function uploadResume(file: File): Promise<boolean> {
     const outcome = await mutations.uploadResume(file);
     setResumeState(outcome === 'saved' ? 'idle' : outcome);
-    return outcome === 'saved';
+    if (outcome !== 'saved') return false;
+    // The upload already succeeded; the assistant's copy is best effort and shows its own status.
+    void brainResume.sync();
+    return true;
   }
 
   /** A first resume uploads at once; replacing one asks first. */
@@ -87,8 +92,10 @@ export function useSettingsForm() {
     if (!open) setReplacement(null);
   }
 
-  function removeResume(): Promise<boolean> {
-    return mutations.removeResume();
+  async function removeResume(): Promise<boolean> {
+    const isRemoved = await mutations.removeResume();
+    if (isRemoved) void brainResume.clear();
+    return isRemoved;
   }
 
   /** Validates first; only a valid form opens "Save your profile?". */
@@ -123,6 +130,8 @@ export function useSettingsForm() {
     errors,
     saveState,
     resumeState,
+    brainResume: brainResume.state,
+    retryBrainResume: brainResume.sync,
     isDirty: !isSameSettings(values, saved),
     isSaveConfirmOpen,
     setSaveConfirmOpen,

@@ -25,3 +25,6 @@ export type Settings = {
 export type SettingsInput = Omit<Settings, 'resume'>;
 
 export type ResumeUploadOutcome = 'saved' | 'invalid' | 'failed';
+
+/** Whether the assistant has the resume text: ready, no resume, or a file it cannot read. */
+export type BrainResumeStatus = 'ready' | 'missing' | 'unreadable';
