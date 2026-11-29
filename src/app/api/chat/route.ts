@@ -3,7 +3,7 @@ import { toAISdkMessages } from '@mastra/ai-sdk/ui'
 import { createUIMessageStreamResponse } from 'ai'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { RequestContext } from '@mastra/core/request-context'
+import { MASTRA_THREAD_ID_KEY, RequestContext } from '@mastra/core/request-context'
 import { mastra } from '../../../mastra'
 import { toChatErrorCode } from '../../../mastra/models/chatErrorCode'
 import {
@@ -114,6 +114,8 @@ export async function POST(req: Request) {
   // Holds getters, never the token or the keys; tools and agents call them on demand.
   const requestContext = new RequestContext()
   requestContext.set('getConvexToken', getConvexToken)
+  // The thread was ownership-checked above; the instructions use it for the takeaway page path.
+  requestContext.set(MASTRA_THREAD_ID_KEY, threadId)
   // Keys were read once above; every agent and guard in this request resolves models from this getter.
   const getModelKeys: GetModelKeys = async () => keys
   requestContext.set(MODEL_KEYS_CONTEXT_KEY, getModelKeys)

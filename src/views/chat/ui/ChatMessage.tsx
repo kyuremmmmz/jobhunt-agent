@@ -3,8 +3,11 @@ import { MessageResponse } from '@/components/ai-elements/message';
 import { JobMatchResultCard } from '@/entities/job';
 import { AssistantAvatar } from '@/shared/ui';
 import type { ApprovalResponse } from '../lib/approvalRequest';
+import { collectSavedNotes, collectSources } from '../lib/collectSources';
 import { groupMessageParts } from '../lib/groupMessageParts';
 import { ApprovalCard } from './ApprovalCard';
+import { SavedNoteChip } from './SavedNoteChip';
+import { SourceChips } from './SourceChips';
 import { ToolActivity } from './ToolActivity';
 
 type ChatMessageProps = {
@@ -28,6 +31,10 @@ export function ChatMessage({ message, isStreaming, isLastMessage, isBusy, onApp
       </div>
     );
   }
+
+  // Chips only appear once the reply is done, so they never flicker while tools are still running.
+  const sources = isStreaming ? [] : collectSources(message.parts);
+  const savedNotes = isStreaming ? [] : collectSavedNotes(message.parts);
 
   return (
     <div className="flex gap-3">
@@ -57,6 +64,10 @@ export function ChatMessage({ message, isStreaming, isLastMessage, isBusy, onApp
           }
           return <ToolActivity key={block.key} parts={block.parts} />;
         })}
+        <SourceChips chips={sources} />
+        {savedNotes.map((pageName) => (
+          <SavedNoteChip key={pageName} pageName={pageName} />
+        ))}
       </div>
     </div>
   );
