@@ -13,7 +13,7 @@ async function signedIn(req: Request) {
   return { session, userId: session.userId }
 }
 
-/** Status of the resume page; copies an already-uploaded resume first when the page is empty. */
+/** Status of the resume page for Settings: checks the file, emptying or re-copying a stale page first. */
 export async function GET(req: Request) {
   const user = await signedIn(req)
   if (user instanceof Response) return user
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   }
 }
 
-/** After an upload: re-read the file and replace the page text. */
+/** After an upload, or Retry: copy the current file into the page (no file empties it). */
 export async function POST(req: Request) {
   const user = await signedIn(req)
   if (user instanceof Response) return user
@@ -45,7 +45,7 @@ export async function DELETE(req: Request) {
   if (user instanceof Response) return user
   try {
     const deps = createResumeDeps(async () => null)
-    await deps.writePageBody(user.userId, '')
+    await deps.writePage(user.userId, { body: '', fileVersion: '' })
     return NextResponse.json({ status: 'missing' })
   } catch (error) {
     console.error('resume clear failed', { reason: error instanceof Error ? error.name : 'unknown' })

@@ -1,5 +1,6 @@
 // Relative imports: vitest has no `@/` alias.
 import {
+  APPROVAL_NOT_FOUND,
   KEY_STORE_UNAVAILABLE,
   NO_MODEL_KEY,
   PROMPT_INJECTION_BLOCKED,
@@ -15,7 +16,12 @@ export type ChatErrorView = {
 type ErrorCopy = (providerLabel: string) => ChatErrorView;
 
 /** Every code the chat has copy for; a new stream code fails to compile until it gets copy. */
-type KnownCode = ChatErrorCode | typeof NO_MODEL_KEY | typeof KEY_STORE_UNAVAILABLE | typeof PROMPT_INJECTION_BLOCKED;
+type KnownCode =
+  | ChatErrorCode
+  | typeof NO_MODEL_KEY
+  | typeof KEY_STORE_UNAVAILABLE
+  | typeof PROMPT_INJECTION_BLOCKED
+  | typeof APPROVAL_NOT_FOUND;
 
 function view(text: string, showRetry: boolean, showSettingsLink: boolean): ChatErrorView {
   return { text, showRetry, showSettingsLink };
@@ -35,6 +41,9 @@ const COPY: Record<KnownCode, ErrorCopy> = {
       false,
       false,
     ),
+  // A stale Approve / Decline: retrying would send the same dead answer again.
+  [APPROVAL_NOT_FOUND]: () =>
+    view('That request is no longer waiting for an answer. Ask again if you still want it.', false, false),
 };
 
 const UNKNOWN_ERROR = view("The assistant couldn't respond. Your message was kept.", true, false);

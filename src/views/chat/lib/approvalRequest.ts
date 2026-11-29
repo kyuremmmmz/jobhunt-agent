@@ -1,4 +1,5 @@
 import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai';
+import { isResumePageRef } from '../../../shared/lib/resumePageRef';
 
 type ApprovalPart = ToolUIPart | DynamicToolUIPart;
 
@@ -35,13 +36,20 @@ type KnowledgePageArgs = {
   scope?: unknown;
 };
 
-// Agent tool keys (src/mastra/agents/assistant-agent.ts) and the Knowledge tool name.
+type KnowledgeNoteArgs = {
+  note?: unknown;
+};
+
+// Agent tool keys (src/mastra/agents/assistant-agent.ts) and the Knowledge tool names.
 const MATCH_TOOL = 'matchJob';
 const KNOWLEDGE_PAGE_TOOL = 'knowledge_page';
+const KNOWLEDGE_NOTE_TOOL = 'knowledge_note';
 
 const DETAIL_MAX_LENGTH = 80;
 const UNNAMED_POSTING = 'This job posting';
 const UNNAMED_PAGE = 'A memory page';
+const UNNAMED_NOTE = 'A saved note';
+const RESUME_EDIT_TITLE = 'Change your resume page?';
 
 const PAGE_OP_TITLES: Record<string, string> = {
   delete: 'Delete this memory page?',
@@ -78,14 +86,25 @@ function pageDetail(args: KnowledgePageArgs): string {
   return capped(page);
 }
 
+function pageTitle(args: KnowledgePageArgs): string {
+  const opTitle = PAGE_OP_TITLES[textOf(args.op)];
+  if (opTitle) return opTitle;
+  return isResumePageRef(args.page) ? RESUME_EDIT_TITLE : 'Change this memory page?';
+}
+
+// Only `remove` asks (src/mastra/tools/needsApproval.ts); its args name the note by id.
+function noteDetail(input: unknown): string {
+  return capped(textOf(asRecord<KnowledgeNoteArgs>(input).note) || UNNAMED_NOTE);
+}
+
 function titleAndDetail(part: ApprovalPart): Pick<ApprovalRequest, 'title' | 'detail'> {
   const toolName = getToolName(part);
   if (toolName === MATCH_TOOL) return { title: 'Score and save this match?', detail: postingHeadline(part.input) };
   if (toolName === KNOWLEDGE_PAGE_TOOL) {
     const args = asRecord<KnowledgePageArgs>(part.input);
-    const title = PAGE_OP_TITLES[textOf(args.op)] ?? 'Change this memory page?';
-    return { title, detail: pageDetail(args) };
+    return { title: pageTitle(args), detail: pageDetail(args) };
   }
+  if (toolName === KNOWLEDGE_NOTE_TOOL) return { title: 'Remove this note?', detail: noteDetail(part.input) };
   return { title: 'Allow this action?', detail: toolName };
 }
 

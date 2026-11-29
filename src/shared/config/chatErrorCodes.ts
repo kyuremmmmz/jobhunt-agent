@@ -16,3 +16,6 @@ export const KEY_STORE_UNAVAILABLE = 'KEY_STORE_UNAVAILABLE';
 
 /** Guard `data-tripwire` reason when a message looks like an injection and has no safe rewrite. */
 export const PROMPT_INJECTION_BLOCKED = 'PROMPT_INJECTION_BLOCKED';
+
+/** `/api/chat` answers 404 with this when an Approve / Decline names a run that is no longer waiting. */
+export const APPROVAL_NOT_FOUND = 'APPROVAL_NOT_FOUND';

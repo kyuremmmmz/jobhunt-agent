@@ -1,8 +1,9 @@
 import { Knowledge, knowledgeMemoryScopes, knowledgeScopeAddress } from '@mastra/core/knowledge';
 import type { MastraCompositeStore } from '@mastra/core/storage';
+import { RESUME_DESCRIPTION, RESUME_PAGE_NAME, RESUME_PATH } from './pages';
 
 const USER_SCOPE_PATTERN = 'resource:$resourceId';
-const RESUME_PIN = `${USER_SCOPE_PATTERN}#resume`;
+const RESUME_PIN = `${USER_SCOPE_PATTERN}#${RESUME_PATH}`;
 
 const memoryScopes = knowledgeMemoryScopes({ org: false });
 
@@ -20,9 +21,9 @@ export function createKnowledge(storage?: MastraCompositeStore): Knowledge {
         ...memoryScopes[USER_SCOPE_PATTERN],
         pages: [
           {
-            key: 'resume',
-            name: 'Resume',
-            description: "The user's resume in Markdown. Pinned: the assistant sees it every turn.",
+            key: RESUME_PATH,
+            name: RESUME_PAGE_NAME,
+            description: RESUME_DESCRIPTION,
           },
         ],
         pinnedContext: [RESUME_PIN],
@@ -37,4 +38,4 @@ export function userScope(userId: string): string {
   return knowledgeScopeAddress(USER_SCOPE_PATTERN, { resourceId: userId });
 }
 
-export { RESUME_PATH, companyPath, chatPath, slugify } from './pages';
+export { RESUME_DESCRIPTION, RESUME_PAGE_NAME, RESUME_PATH, companyPath, chatPath, slugify } from './pages';

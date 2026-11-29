@@ -11,6 +11,7 @@ import {
   type GetModelKeys,
 } from '../../../mastra/models/resolveModels'
 import { needsApproval } from '../../../mastra/tools/needsApproval'
+import { APPROVAL_NOT_FOUND } from '../../../shared/config/chatErrorCodes'
 import type { StoredModelKey } from '../../../shared/model/modelKey'
 import { guardSignedIn } from '../_lib/guardSignedIn'
 import { guardUserId } from '../_lib/guardUserId'
@@ -101,7 +102,7 @@ export async function POST(req: Request) {
   // Its own 404 body, so the client doesn't treat a stale answer as a deleted thread and navigate away.
   const approvals = approvalTargetsOf(messages)
   if (approvals.length > 0 && !(await isSuspendedOnThread(approvals, threadId, userId))) {
-    return NextResponse.json({ code: 'APPROVAL_NOT_FOUND' }, { status: 404 })
+    return NextResponse.json({ code: APPROVAL_NOT_FOUND }, { status: 404 })
   }
   if (!thread.title?.trim()) {
     const memory = await getChatMemory()
@@ -110,7 +111,7 @@ export async function POST(req: Request) {
   // A new chat should know a resume uploaded before the brain existed; best effort, 5 s cap, never throws.
   const getConvexToken = (): Promise<string | null> => mintConvexToken({ sessionClaims, getToken })
   await ensureResume(createResumeDeps(getConvexToken), userId)
-  // Built server-side and passed after the body spread, so a client-sent requestContext is overwritten.
+  // Built server-side; the body schema keeps only messages, id, trigger and threadId, so a client can't send one.
   // Holds getters, never the token or the keys; tools and agents call them on demand.
   const requestContext = new RequestContext()
   requestContext.set('getConvexToken', getConvexToken)
@@ -136,7 +137,7 @@ export async function POST(req: Request) {
         resource: userId,
       },
       maxSteps: MAX_STEPS_PER_TURN,
-      // matchJob and Knowledge delete / move / merge pause for the user's Approve / Decline.
+      // matchJob, Knowledge page delete / move / merge, resume page edits and note removal pause for Approve / Decline.
       requireToolApproval: needsApproval,
     } as ChatStreamParams,
   })

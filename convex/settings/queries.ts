@@ -35,11 +35,11 @@ export const resumeFileUrl = query({
       .unique();
     if (!settings?.resume) return err('NOT_FOUND');
 
-    const { storageId, fileName } = settings.resume;
+    const { storageId } = settings.resume;
     const file = await ctx.db.system.get('_storage', storageId);
     const url = await ctx.storage.getUrl(storageId);
     if (!file || !url) return err('NOT_FOUND');
 
-    return ok(toResumeDownload(url, fileName, file.contentType ?? 'application/octet-stream'));
+    return ok(toResumeDownload(url, settings.resume, file.contentType ?? 'application/octet-stream'));
   },
 });

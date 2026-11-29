@@ -10,10 +10,10 @@ export type BrainResumeState = QueryState<BrainResumeStatus>;
 
 export type BrainResume = {
   state: BrainResumeState;
-  /** After an upload: the server re-reads the file into the assistant's memory. */
-  sync: () => Promise<void>;
-  /** After a removal: the server empties the assistant's copy. */
-  clear: () => Promise<void>;
+  /** After an upload, or Retry: the server copies the current file (none empties the copy). True when it worked. */
+  sync: () => Promise<boolean>;
+  /** After a removal: the server empties the assistant's copy. True when it worked. */
+  clear: () => Promise<boolean>;
 };
 
 type StatusBody = {
@@ -39,11 +39,14 @@ export function useBrainResume(): BrainResume {
     return () => controller.abort();
   }, []);
 
-  async function call(method: 'POST' | 'DELETE') {
+  async function call(method: 'POST' | 'DELETE'): Promise<boolean> {
     try {
-      setState(await readStatus(await fetch(BRAIN_RESUME_API, { method })));
+      const next = await readStatus(await fetch(BRAIN_RESUME_API, { method }));
+      setState(next);
+      return next.status === 'ready';
     } catch {
       setState({ status: 'error' });
+      return false;
     }
   }
 

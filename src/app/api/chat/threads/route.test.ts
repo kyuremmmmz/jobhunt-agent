@@ -17,9 +17,17 @@ vi.mock('../../../../mastra', () => ({
 }))
 vi.mock('@mastra/ai-sdk/ui', () => ({ toAISdkMessages: () => [] }))
 const removePage = vi.fn()
+const knowledgeStore = {
+  getScopesByAddress: vi.fn(),
+  getPageByPath: vi.fn(),
+  listChildPages: vi.fn(),
+}
 vi.mock('../../../../mastra/knowledge', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  knowledge: { removePage: (...args: unknown[]) => removePage(...args) },
+  knowledge: {
+    removePage: (...args: unknown[]) => removePage(...args),
+    getStorage: async () => knowledgeStore,
+  },
 }))
 
 import { GET, POST } from './route'
@@ -104,6 +112,19 @@ describe('thread routes', () => {
     expect(res.status).toBe(500)
     expect(memory.deleteThread).not.toHaveBeenCalled()
     logged.mockRestore()
+  })
+
+  it('removes child pages of the takeaway page first, then deletes the chat', async () => {
+    removePage.mockRejectedValueOnce(new Error('"resource:user_1#chats/mine" has child pages; remove them first.'))
+    knowledgeStore.getScopesByAddress.mockResolvedValue([{ id: 'scope_1' }])
+    knowledgeStore.getPageByPath.mockResolvedValue({ id: 'page_chat' })
+    knowledgeStore.listChildPages.mockImplementation(async ({ parentId }: { parentId: string }) =>
+      parentId === 'page_chat' ? { pages: [{ id: 'page_offer', key: 'offer' }] } : { pages: [] },
+    )
+    const res = await DELETE(new Request('http://localhost/x', { method: 'DELETE' }), idContext('mine'))
+    expect(res.status).toBe(200)
+    expect(removePage.mock.calls.map(([input]) => input.path)).toEqual(['chats/mine', 'chats/mine/offer', 'chats/mine'])
+    expect(memory.deleteThread).toHaveBeenCalledWith('mine')
   })
 
   it('answers 404 deleting another user thread or a missing one', async () => {

@@ -58,6 +58,14 @@ const CASES: Case[] = [
       showSettingsLink: false,
     },
   },
+  {
+    code: 'APPROVAL_NOT_FOUND',
+    expected: {
+      text: 'That request is no longer waiting for an answer. Ask again if you still want it.',
+      showRetry: false,
+      showSettingsLink: false,
+    },
+  },
 ];
 
 describe('chatErrorText', () => {

@@ -131,6 +131,7 @@ export function useSettingsForm() {
     saveState,
     resumeState,
     brainResume: brainResume.state,
+    retryBrainResume: brainResume.sync,
     isDirty: !isSameSettings(values, saved),
     isSaveConfirmOpen,
     setSaveConfirmOpen,

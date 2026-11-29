@@ -55,6 +55,18 @@ describe('approvalRequestOf', () => {
     expect(move).toMatchObject({ title: 'Move this memory page?', detail: 'acme to companies' });
   });
 
+  it('asks to remove a note, showing the note', () => {
+    const request = approvalRequestOf(LAST, part('tool-knowledge_note', 'approval-requested', { op: 'remove', note: 'note_123' }, { id: 'a' }));
+    expect(request).toMatchObject({ title: 'Remove this note?', detail: 'note_123' });
+    const unnamed = approvalRequestOf(LAST, part('tool-knowledge_note', 'approval-requested', { op: 'remove' }, { id: 'a' }));
+    expect(unnamed).toMatchObject({ title: 'Remove this note?', detail: 'A saved note' });
+  });
+
+  it('asks to change the resume page, showing the page', () => {
+    const request = approvalRequestOf(LAST, part('tool-knowledge_page', 'approval-requested', { op: 'write', page: 'resource:user_1#resume', body: 'x' }, { id: 'a' }));
+    expect(request).toMatchObject({ title: 'Change your resume page?', detail: 'resource:user_1#resume' });
+  });
+
   it('reports the answer once the user has responded', () => {
     const approved = approvalRequestOf(LAST, part('tool-matchJob', 'approval-responded', { jobPosting: 'Dev' }, { id: 'a', approved: true }));
     expect(approved?.answer).toBe('approved');

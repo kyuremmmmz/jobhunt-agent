@@ -193,6 +193,21 @@ describe('settings.resumeFileUrl', () => {
     expect(result.data.url).toMatch(/^https?:\/\//);
   });
 
+  it('gives the upload time, so the server can tell which file a copy came from', async () => {
+    const t = createTest();
+    const owner = t.withIdentity(OWNER);
+    const storageId = await storeFile(t, PDF);
+    await owner.mutation(api.settings.mutations.setResume, { storageId, fileName: 'resume.pdf' });
+    const settings = await owner.query(api.settings.queries.get, {});
+    if (!settings.ok || !settings.data?.resume) throw new Error('no resume');
+
+    const result = await owner.query(api.settings.queries.resumeFileUrl, {});
+
+    if (!result.ok) throw new Error(result.error);
+    expect(result.data.updatedAt).toBe(settings.data.resume.updatedAt);
+    expect(result.data).not.toHaveProperty('storageId');
+  });
+
   it('is NOT_FOUND for a user with no resume, even when another user has one', async () => {
     const t = createTest();
     const storageId = await storeFile(t, PDF);

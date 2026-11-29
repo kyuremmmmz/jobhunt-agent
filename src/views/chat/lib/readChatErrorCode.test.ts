@@ -15,6 +15,10 @@ describe('readChatErrorCode', () => {
     expect(readChatErrorCode(httpError(503, '{"code":"KEY_STORE_UNAVAILABLE"}'))).toBe('KEY_STORE_UNAVAILABLE');
   });
 
+  it('reads the code from a 404 answer to a stale approval', () => {
+    expect(readChatErrorCode(httpError(404, '{"code":"APPROVAL_NOT_FOUND"}'))).toBe('APPROVAL_NOT_FOUND');
+  });
+
   it('uses the message of a stream error part, which is the code itself', () => {
     expect(readChatErrorCode(new Error('MODEL_RATE_LIMITED'))).toBe('MODEL_RATE_LIMITED');
   });

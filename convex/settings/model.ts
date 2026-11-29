@@ -46,6 +46,8 @@ export const resumeDownload = v.object({
   url: v.string(),
   fileName: v.string(),
   contentType: v.string(),
+  // When this file was set; tells the server which upload a copy of the text came from.
+  updatedAt: v.string(),
 });
 
 export const settingsView = settingsInput.extend({

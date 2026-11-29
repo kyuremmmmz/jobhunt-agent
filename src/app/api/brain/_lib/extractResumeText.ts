@@ -11,6 +11,11 @@ const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingm
 
 const UNREADABLE: ResumeTextResult = { status: 'unreadable' }
 
+/** Whether the file type is one we can read text from (check before downloading). */
+export function isReadableResumeType(contentType: string): boolean {
+  return contentType === PDF_TYPE || contentType === DOCX_TYPE
+}
+
 async function readPdf(bytes: Uint8Array): Promise<string> {
   const pdf = await getDocumentProxy(bytes)
   const { text } = await extractText(pdf, { mergePages: true })

@@ -4,10 +4,12 @@ import { useRef } from 'react';
 import { FileText, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DISPLAY_TIME_ZONE } from '@/shared/config/time';
+import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { formatDate } from '@/shared/lib/date';
 import { ConfirmDeleteDialog, ConfirmDialog, PendingLabel } from '@/shared/ui';
 import { RESUME_ACCEPT } from '../config/settingsOptions';
 import type { SettingsFormState } from '../hooks/useSettingsForm';
+import { brainStatusLine, type BrainStatusTone } from '../lib/brainStatusLine';
 import type { ResumeState } from '../model/types';
 
 type ResumeRowProps = {
@@ -21,19 +23,33 @@ const STATUS_TEXT: Record<ResumeState, string> = {
   failed: "Couldn't upload. Check your connection and try again.",
 };
 
-const BRAIN_READABLE_TEXT = 'The assistant can read this';
-const BRAIN_UNREADABLE_TEXT = "Couldn't read this file; upload a PDF or DOCX so the assistant can use it.";
+const BRAIN_TONE_CLASS: Record<BrainStatusTone, string> = {
+  muted: 'text-xs text-muted-foreground',
+  error: 'text-xs text-destructive',
+};
 
 function BrainStatusLine({ form }: ResumeRowProps) {
-  const { brainResume } = form;
-  if (!form.values.resume || brainResume.status !== 'ready') return null;
-  if (brainResume.data === 'ready') {
-    return <p role="status" className="text-xs text-muted-foreground">{BRAIN_READABLE_TEXT}</p>;
-  }
-  if (brainResume.data === 'unreadable') {
-    return <p role="status" className="text-xs text-destructive">{BRAIN_UNREADABLE_TEXT}</p>;
-  }
-  return null;
+  const retry = useAsyncAction();
+  const line = brainStatusLine(form.values.resume !== null, form.brainResume);
+  if (!line) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <p role="status" className={BRAIN_TONE_CLASS[line.tone]}>{line.text}</p>
+      {line.showRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={retry.isPending}
+          aria-busy={retry.isPending}
+          onClick={() => void retry.run(form.retryBrainResume)}
+        >
+          <PendingLabel isPending={retry.isPending} label="Retry" pendingLabel="Retrying…" />
+        </Button>
+      )}
+    </div>
+  );
 }
 
 function ReplaceResumeDialog({ form }: ResumeRowProps) {

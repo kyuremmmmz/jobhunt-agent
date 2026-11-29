@@ -16,9 +16,22 @@ describe('needsApproval', () => {
     expect(needsApproval({ toolName: 'knowledge_page', args: { op: 'write', page: 'companies/acme', body: 'b' } })).toBe(false);
   });
 
-  it('runs notes, reads, and Convex reads without asking', () => {
-    for (const toolName of ['knowledge_note', 'knowledge_read', 'knowledge_search', 'listApplications', 'listJobMatches', 'getPreferences']) {
-      expect(needsApproval({ toolName, args: { op: 'delete' } })).toBe(false);
+  it('asks before removing a note', () => {
+    expect(needsApproval({ toolName: 'knowledge_note', args: { op: 'remove', note: 'note_1' } })).toBe(true);
+  });
+
+  it('runs adding and restamping notes without asking', () => {
+    expect(needsApproval({ toolName: 'knowledge_note', args: { op: 'add', page: 'companies/acme', text: 't', scope: ['s'] } })).toBe(false);
+    expect(needsApproval({ toolName: 'knowledge_note', args: { op: 'restamp', note: 'note_1', scope: ['s'] } })).toBe(false);
+  });
+
+  it.each(['resource:user_1#resume', 'resume', 'Resume'])('asks before any write to the resume page (%s)', (page) => {
+    expect(needsApproval({ toolName: 'knowledge_page', args: { op: 'write', page, body: 'new text' } })).toBe(true);
+  });
+
+  it('runs reads and Convex reads without asking', () => {
+    for (const toolName of ['knowledge_read', 'knowledge_search', 'listApplications', 'listJobMatches', 'getPreferences']) {
+      expect(needsApproval({ toolName, args: { op: 'remove', page: 'resume' } })).toBe(false);
     }
   });
 

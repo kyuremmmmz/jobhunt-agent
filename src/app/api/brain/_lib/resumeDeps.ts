@@ -1,6 +1,7 @@
 import { mastra } from '../../../../mastra'
-import { knowledge, RESUME_PATH, userScope } from '../../../../mastra/knowledge'
+import { knowledge } from '../../../../mastra/knowledge'
 import { api, createConvexHttpClient } from '../../../../shared/api/convex'
+import { createResumePageStore } from './resumePage'
 import type { ResumeFileInfo, SyncResumeDeps } from './syncResume'
 
 type GetToken = () => Promise<string | null>
@@ -8,19 +9,7 @@ type GetToken = () => Promise<string | null>
 // Importing the Mastra instance registers `knowledge` on it, which gives it the storage.
 void mastra
 
-const RESUME_PAGE_NAME = 'Resume'
-
-async function readPageBody(userId: string): Promise<string> {
-  const store = await knowledge.getStorage()
-  const [scope] = await store.getScopesByAddress([userScope(userId)])
-  if (!scope) return ''
-  const page = await store.getPageByPath({ scopeId: scope.id, path: [RESUME_PATH], read: 'all' })
-  return page?.body ?? ''
-}
-
-async function writePageBody(userId: string, body: string): Promise<void> {
-  await knowledge.upsertPage({ scope: userScope(userId), path: RESUME_PATH, name: RESUME_PAGE_NAME, body })
-}
+const resumePages = createResumePageStore(knowledge)
 
 async function fetchBytes(url: string): Promise<Uint8Array> {
   const response = await fetch(url)
@@ -38,5 +27,5 @@ export function createResumeDeps(getToken: GetToken): SyncResumeDeps {
     if (result.error === 'NOT_FOUND') return null
     throw new Error(`Resume lookup failed (${result.error})`)
   }
-  return { readPageBody, writePageBody, getResumeFile, fetchBytes }
+  return { ...resumePages, getResumeFile, fetchBytes }
 }
