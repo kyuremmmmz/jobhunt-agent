@@ -8,3 +8,5 @@ export { AssistantAvatar } from './AssistantAvatar';
 export { FormField } from './FormField';
 export { CardListSkeleton, PageSkeleton, SkeletonBlock } from './Skeleton';
 export { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
+export { ConfirmDialog, type ConfirmDialogProps, type ConfirmTone, type ConfirmTrigger } from './ConfirmDialog';
+export { PendingLabel } from './PendingLabel';

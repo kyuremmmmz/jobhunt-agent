@@ -25,7 +25,9 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
   const feed = useJobPostings();
   const setJobSaved = useSetJobSaved();
   const removeJobMatch = useRemoveJobMatch();
-  const [removeFailed, setRemoveFailed] = useState(false);
+  const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [saveFailed, setSaveFailed] = useState(false);
+
   const [query, setQuery] = useState(initialQuery);
   const [location, setLocation] = useState('');
   const [filters, setFilters] = useState<JobsFilters>({ eligibleOnly: false, remoteOnly: false });
@@ -57,12 +59,25 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
     saved: String(savedIds.size),
   };
 
-  function removeMatch(id: string) {
-    void removeJobMatch(id).then((removed) => setRemoveFailed(!removed));
+  function removeMatch(id: string): Promise<boolean> {
+    return removeJobMatch(id);
   }
 
-  function toggleSaved(id: string) {
-    setJobSaved(id, !savedIds.has(id));
+  function markSaving(id: string, isSaving: boolean) {
+    setSavingIds((previous) => {
+      const next = new Set(previous);
+      if (isSaving) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  async function toggleSaved(id: string) {
+    if (savingIds.has(id)) return;
+    markSaving(id, true);
+    const isSaved = await setJobSaved(id, !savedIds.has(id));
+    markSaving(id, false);
+    setSaveFailed(!isSaved);
   }
 
   // Mobile shows details inline under a card; desktop shows the side panel.
@@ -83,8 +98,9 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
     view: { tab, setTab, sort, setSort },
     isSaved: (id: string) => savedIds.has(id),
     toggleSaved,
+    isSaving: (id: string) => savingIds.has(id),
+    saveFailed,
     removeMatch,
-    removeFailed,
     select: setSelectedId,
     toggleExpanded,
   };

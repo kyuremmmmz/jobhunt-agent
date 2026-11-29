@@ -4,7 +4,8 @@ import { useMutation } from 'convex/react';
 import { api, type JobMatchId } from '@/shared/api/convex';
 import { withSavedFlag } from '../lib/applyMatchChange';
 
-export type SetJobSaved = (jobMatchId: string, saved: boolean) => void;
+/** Resolves to false when the change couldn't be saved. */
+export type SetJobSaved = (jobMatchId: string, saved: boolean) => Promise<boolean>;
 
 const LIST_ARGS = {};
 
@@ -20,10 +21,15 @@ function useSetSavedMutation() {
 export function useSetJobSaved(): SetJobSaved {
   const setSaved = useSetSavedMutation();
 
-  return (jobMatchId, saved) => {
-    void setSaved({
-      jobMatchId: jobMatchId as JobMatchId,
-      saved,
-    });
+  return async (jobMatchId, saved) => {
+    try {
+      const result = await setSaved({
+        jobMatchId: jobMatchId as JobMatchId,
+        saved,
+      });
+      return result.ok;
+    } catch {
+      return false;
+    }
   };
 }

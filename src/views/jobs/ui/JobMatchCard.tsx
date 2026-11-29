@@ -11,10 +11,11 @@ type JobMatchCardProps = {
   isSelected: boolean;
   isExpanded: boolean;
   isSaved: boolean;
+  isSaving: boolean;
   onSelect: () => void;
   onToggleExpanded: () => void;
   onToggleSaved: () => void;
-  onRemove: () => void;
+  onRemove: () => Promise<boolean>;
 };
 
 export function JobMatchCard({
@@ -22,6 +23,7 @@ export function JobMatchCard({
   isSelected,
   isExpanded,
   isSaved,
+  isSaving,
   onSelect,
   onToggleExpanded,
   onToggleSaved,
@@ -58,7 +60,7 @@ export function JobMatchCard({
             <EligibilityBadge eligibility={job.eligibility} />
           </div>
         </div>
-        <SaveJobButton title={job.title} isSaved={isSaved} onToggle={onToggleSaved} className="relative z-10" />
+        <SaveJobButton title={job.title} isSaved={isSaved} isSaving={isSaving} onToggle={onToggleSaved} className="relative z-10" />
       </div>
       <div className="border-t px-4 py-3 sm:px-5 xl:hidden">
         <button

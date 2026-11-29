@@ -35,7 +35,7 @@ function SettingsBody({ form }: SettingsBodyProps) {
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        void form.save();
+        form.requestSave();
       }}
     >
       <ProfileSection form={form} />

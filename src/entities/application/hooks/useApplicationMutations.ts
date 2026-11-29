@@ -2,7 +2,7 @@
 
 import { useMutation } from 'convex/react';
 import { api, type ApplicationId } from '@/shared/api/convex';
-import { withChecklistItemDone, withStage, withoutApplication } from '../lib/applyApplicationChange';
+import { withChecklistItemDone, withStage } from '../lib/applyApplicationChange';
 import type { ApplicationStage } from '../model/types';
 
 export type NewApplicationInput = {
@@ -52,20 +52,13 @@ function useSetChecklistMutation() {
   });
 }
 
-function useRemoveMutation() {
-  return useMutation(api.applications.mutations.remove).withOptimisticUpdate((store, args) => {
-    const current = store.getQuery(api.applications.queries.list, LIST_ARGS);
-    if (current === undefined) return;
-    store.setQuery(api.applications.queries.list, LIST_ARGS, withoutApplication(current, args.applicationId));
-  });
-}
-
 /** Changes show at once (optimistic); Convex corrects the list if a save fails. */
 export function useApplicationMutations(): ApplicationMutations {
   const createMutation = useMutation(api.applications.mutations.create);
   const setStageMutation = useSetStageMutation();
   const setChecklistMutation = useSetChecklistMutation();
-  const removeMutation = useRemoveMutation();
+  // Not optimistic: the confirm dialog shows "Deleting…" until Convex is done.
+  const removeMutation = useMutation(api.applications.mutations.remove);
 
   async function create(input: NewApplicationInput): Promise<string | null> {
     try {

@@ -8,11 +8,12 @@ import { SaveJobButton } from './SaveJobButton';
 type MatchDetailPanelProps = {
   job: JobMatchDetail;
   isSaved: boolean;
+  isSaving: boolean;
   onToggleSaved: () => void;
-  onRemove: () => void;
+  onRemove: () => Promise<boolean>;
 };
 
-export function MatchDetailPanel({ job, isSaved, onToggleSaved, onRemove }: MatchDetailPanelProps) {
+export function MatchDetailPanel({ job, isSaved, isSaving, onToggleSaved, onRemove }: MatchDetailPanelProps) {
   return (
     <aside
       aria-label={`Match details: ${job.title}`}
@@ -41,7 +42,7 @@ export function MatchDetailPanel({ job, isSaved, onToggleSaved, onRemove }: Matc
         </ul>
         <div className="flex gap-3">
           <PrepareApplicationLink job={job} />
-          <SaveJobButton title={job.title} isSaved={isSaved} onToggle={onToggleSaved} />
+          <SaveJobButton title={job.title} isSaved={isSaved} isSaving={isSaving} onToggle={onToggleSaved} />
         </div>
         <RemoveMatchButton job={job} onRemove={onRemove} />
       </header>

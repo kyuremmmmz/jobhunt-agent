@@ -35,7 +35,10 @@ export function useSettingsForm() {
   const values: Settings = { ...(draft ?? saved), resume: saved.resume };
   const [errors, setErrors] = useState<SettingsErrors>({});
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [isSaveConfirmOpen, setSaveConfirmOpen] = useState(false);
   const [resumeState, setResumeState] = useState<ResumeState>('idle');
+  // A picked file waiting for "Replace resume?" to be confirmed.
+  const [replacement, setReplacement] = useState<File | null>(null);
 
   function update(patch: Partial<Settings>) {
     setDraft((previous) => ({ ...(previous ?? saved), ...patch }));
@@ -55,44 +58,63 @@ export function useSettingsForm() {
     update({ notifications: { ...values.notifications, [key]: enabled } });
   }
 
-  async function replaceResume(file: File) {
+  async function uploadResume(file: File): Promise<boolean> {
+    const outcome = await mutations.uploadResume(file);
+    setResumeState(outcome === 'saved' ? 'idle' : outcome);
+    return outcome === 'saved';
+  }
+
+  /** A first resume uploads at once; replacing one asks first. */
+  function pickResume(file: File) {
     if (file.size > RESUME_MAX_BYTES) {
       setResumeState('invalid');
       return;
     }
+    if (values.resume) {
+      setReplacement(file);
+      return;
+    }
     setResumeState('uploading');
-    const outcome = await mutations.uploadResume(file);
-    setResumeState(outcome === 'saved' ? 'idle' : outcome);
+    void uploadResume(file);
   }
 
-  async function removeResume() {
-    setResumeState('removing');
-    const isRemoved = await mutations.removeResume();
-    setResumeState(isRemoved ? 'idle' : 'removeFailed');
+  function confirmReplace(): Promise<boolean> {
+    if (!replacement) return Promise.resolve(false);
+    return uploadResume(replacement);
   }
 
-  async function save() {
+  function setReplaceOpen(open: boolean) {
+    if (!open) setReplacement(null);
+  }
+
+  function removeResume(): Promise<boolean> {
+    return mutations.removeResume();
+  }
+
+  /** Validates first; only a valid form opens "Save your profile?". */
+  function requestSave() {
     const nextErrors = validateSettings(values);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) {
       setSaveState('invalid');
       return;
     }
-
-    setSaveState('saving');
-    const isSaved = await mutations.save(toInput(values));
-    if (!isSaved) {
-      setSaveState('failed');
-      return;
-    }
-    setDraft(null);
-    setSaveState('saved');
+    setSaveConfirmOpen(true);
   }
 
-  function discard() {
+  async function confirmSave(): Promise<boolean> {
+    const isSaved = await mutations.save(toInput(values));
+    if (!isSaved) return false;
+    setDraft(null);
+    setSaveState('saved');
+    return true;
+  }
+
+  function discard(): Promise<boolean> {
     setDraft(null);
     setErrors({});
     setSaveState('idle');
+    return Promise.resolve(true);
   }
 
   return {
@@ -102,12 +124,18 @@ export function useSettingsForm() {
     saveState,
     resumeState,
     isDirty: !isSameSettings(values, saved),
+    isSaveConfirmOpen,
+    setSaveConfirmOpen,
+    replacement,
     setField,
     toggleArrangement,
     setNotification,
-    replaceResume,
+    pickResume,
+    confirmReplace,
+    setReplaceOpen,
     removeResume,
-    save,
+    requestSave,
+    confirmSave,
     discard,
   };
 }

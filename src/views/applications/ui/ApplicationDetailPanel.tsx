@@ -3,11 +3,11 @@ import { StageBadge, type ApplicationDetail } from '@/entities/application';
 import type { ApplicationsPageState } from '../hooks/useApplicationsPage';
 import { ApplicationDetailBody } from './ApplicationDetailBody';
 import { DeleteApplicationButton } from './DeleteApplicationButton';
-import { UpdateStatusMenu } from './UpdateStatusMenu';
+import { ChangeStatusControl } from './ChangeStatusControl';
 
 type ApplicationDetailPanelProps = {
   application: ApplicationDetail;
-  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'setStage' | 'remove'>;
+  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'isSavingItem' | 'setStage' | 'remove'>;
 };
 
 export function ApplicationDetailPanel({ application, page }: ApplicationDetailPanelProps) {
@@ -26,7 +26,7 @@ export function ApplicationDetailPanel({ application, page }: ApplicationDetailP
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <UpdateStatusMenu stage={application.stage} onChange={(stage) => page.setStage(application.id, stage)} />
+          <ChangeStatusControl application={application} onChangeStage={page.setStage} />
           <DeleteApplicationButton application={application} onDelete={page.remove} />
         </div>
       </header>

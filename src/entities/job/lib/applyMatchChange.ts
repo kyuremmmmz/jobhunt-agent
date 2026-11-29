@@ -21,11 +21,3 @@ export function withSavedFlag<T extends Savable, E>(
   };
 }
 
-/** The cached match list without one match: the optimistic update for removing. */
-export function withoutMatch<T extends Savable, E>(list: SavableList<T, E>, id: string): SavableList<T, E> {
-  if (!list.ok) return list;
-  return {
-    ok: true,
-    data: list.data.filter((match) => match.id !== id),
-  };
-}

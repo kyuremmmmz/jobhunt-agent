@@ -20,6 +20,8 @@ export function useApplicationsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  // Checklist items with a save in flight, as "applicationId:itemId".
+  const [savingItems, setSavingItems] = useState<ReadonlySet<string>>(() => new Set());
 
   const visible = stageFilter === 'ALL' ? applications : applications.filter((a) => a.stage === stageFilter);
   const selected = visible.find((a) => a.id === selectedId) ?? visible[0];
@@ -28,27 +30,40 @@ export function useApplicationsPage() {
     setSaveFailed(!saved);
   }
 
-  function setStage(id: string, stage: ApplicationStage) {
-    void mutations.setStage(id, stage).then(report);
+  function setStage(id: string, stage: ApplicationStage): Promise<boolean> {
+    return mutations.setStage(id, stage);
   }
 
-  function toggleChecklistItem(id: string, itemId: string) {
+  function markSavingItem(key: string, isSaving: boolean) {
+    setSavingItems((previous) => {
+      const next = new Set(previous);
+      if (isSaving) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
+
+  async function toggleChecklistItem(id: string, itemId: string) {
+    const key = `${id}:${itemId}`;
     const application = applications.find((a) => a.id === id);
     const item = application?.checklist.find((entry) => entry.id === itemId);
-    if (!item) return;
-    void mutations.setChecklistItemDone(id, itemId, !item.done).then(report);
+    if (!item || savingItems.has(key)) return;
+
+    markSavingItem(key, true);
+    report(await mutations.setChecklistItemDone(id, itemId, !item.done));
+    markSavingItem(key, false);
   }
 
-  function remove(id: string) {
-    void mutations.remove(id).then(report);
+  function remove(id: string): Promise<boolean> {
+    return mutations.remove(id);
   }
 
-  async function add(application: NewApplication) {
+  async function add(application: NewApplication): Promise<boolean> {
     const createdId = await mutations.create(application);
-    report(createdId !== null);
-    if (createdId === null) return;
+    if (createdId === null) return false;
     setStageFilter('ALL');
     setSelectedId(createdId);
+    return true;
   }
 
   function toggleExpanded(id: string) {
@@ -70,6 +85,7 @@ export function useApplicationsPage() {
     toggleExpanded,
     setStage,
     toggleChecklistItem,
+    isSavingItem: (id: string, itemId: string) => savingItems.has(`${id}:${itemId}`),
     remove,
     add,
   };

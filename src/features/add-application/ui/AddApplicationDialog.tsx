@@ -13,12 +13,16 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { APPLICATION_STAGES, isApplicationStage, stageLabel } from '@/entities/application';
-import { useAddApplicationForm, type NewApplication } from '../hooks/useAddApplicationForm';
-import { FormField } from '@/shared/ui';
+import { useAddApplicationForm, type AddApplication } from '../hooks/useAddApplicationForm';
+import { FormField, PendingLabel } from '@/shared/ui';
 
 const STAGE_ITEMS = APPLICATION_STAGES.map((stage) => ({ value: stage, label: stageLabel(stage) }));
 
-export function AddApplicationDialog({ onAdd }: { onAdd: (application: NewApplication) => void }) {
+type AddApplicationDialogProps = {
+  onAdd: AddApplication;
+};
+
+export function AddApplicationDialog({ onAdd }: AddApplicationDialogProps) {
   const form = useAddApplicationForm(onAdd);
 
   return (
@@ -33,7 +37,7 @@ export function AddApplicationDialog({ onAdd }: { onAdd: (application: NewApplic
           className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault();
-            form.submit();
+            void form.submit();
           }}
         >
           <DialogHeader>
@@ -63,12 +67,17 @@ export function AddApplicationDialog({ onAdd }: { onAdd: (application: NewApplic
               </SelectContent>
             </Select>
           </div>
+          {form.hasFailed && (
+            <p role="alert" className="text-sm text-destructive">
+              Couldn&apos;t add the application. Check your connection and try again.
+            </p>
+          )}
           <DialogFooter className="-mx-6 -mb-6 px-6">
-            <Button type="button" variant="outline" size="lg" onClick={() => form.openChange(false)}>
+            <Button type="button" variant="outline" size="lg" disabled={form.isPending} onClick={() => form.openChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="lg">
-              Add application
+            <Button type="submit" size="lg" disabled={form.isPending} aria-busy={form.isPending}>
+              <PendingLabel isPending={form.isPending} label="Add application" pendingLabel="Adding…" />
             </Button>
           </DialogFooter>
         </form>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ApplicationStage } from '@/entities/application';
+import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 
 export type NewApplication = { role: string; company: string; stage: ApplicationStage };
 
@@ -14,8 +15,12 @@ function validate(values: NewApplication): FieldErrors {
   return errors;
 }
 
-export function useAddApplicationForm(onAdd: (application: NewApplication) => void) {
+/** Resolves to false when the application couldn't be saved. */
+export type AddApplication = (application: NewApplication) => Promise<boolean>;
+
+export function useAddApplicationForm(onAdd: AddApplication) {
   const [isOpen, setIsOpen] = useState(false);
+  const action = useAsyncAction();
   const [values, setValues] = useState<NewApplication>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -24,19 +29,39 @@ export function useAddApplicationForm(onAdd: (application: NewApplication) => vo
   }
 
   function openChange(open: boolean) {
+    if (action.isPending) return;
     setIsOpen(open);
     if (open) return;
     setValues(EMPTY);
     setErrors({});
+    action.reset();
   }
 
-  function submit() {
+  // Stays open until saved, so a failed save keeps what was typed.
+  async function submit() {
     const nextErrors = validate(values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-    onAdd({ ...values, role: values.role.trim(), company: values.company.trim() });
-    openChange(false);
+
+    const application: NewApplication = {
+      ...values,
+      role: values.role.trim(),
+      company: values.company.trim(),
+    };
+    const isAdded = await action.run(() => onAdd(application));
+    if (!isAdded) return;
+    setIsOpen(false);
+    setValues(EMPTY);
   }
 
-  return { isOpen, openChange, values, setField, errors, submit };
+  return {
+    isOpen,
+    openChange,
+    values,
+    setField,
+    errors,
+    submit,
+    isPending: action.isPending,
+    hasFailed: action.status === 'failed',
+  };
 }

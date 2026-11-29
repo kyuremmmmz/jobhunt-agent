@@ -5,11 +5,11 @@ import { formatDate } from '@/shared/lib/date';
 import type { ApplicationsPageState } from '../hooks/useApplicationsPage';
 import { ApplicationDetailBody } from './ApplicationDetailBody';
 import { DeleteApplicationButton } from './DeleteApplicationButton';
-import { UpdateStatusMenu } from './UpdateStatusMenu';
+import { ChangeStatusControl } from './ChangeStatusControl';
 
 type ApplicationCardProps = {
   application: ApplicationDetail;
-  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'setStage' | 'expandedId' | 'toggleExpanded' | 'remove'>;
+  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'isSavingItem' | 'setStage' | 'expandedId' | 'toggleExpanded' | 'remove'>;
 };
 
 export function ApplicationCard({ application, page }: ApplicationCardProps) {
@@ -35,7 +35,7 @@ export function ApplicationCard({ application, page }: ApplicationCardProps) {
           </span>
         </div>
         <div className="flex flex-wrap gap-3">
-          <UpdateStatusMenu stage={application.stage} onChange={(stage) => page.setStage(application.id, stage)} />
+          <ChangeStatusControl application={application} onChangeStage={page.setStage} />
           <DeleteApplicationButton application={application} onDelete={page.remove} />
         </div>
       </div>
