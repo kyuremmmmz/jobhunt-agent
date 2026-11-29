@@ -9,7 +9,7 @@ import {
 import { useModelKeys, type ModelKeysState } from '@/entities/model-key';
 import { NO_MODEL_KEY } from '@/shared/config/chatErrorCodes';
 import { MODEL_PROVIDERS } from '@/shared/config/modelProviders';
-import type { ApprovalResponse } from '../lib/approvalRequest';
+import { hasPendingApproval, type ApprovalResponse } from '../lib/approvalRequest';
 import { chatErrorText, type ChatErrorView } from '../lib/chatErrorText';
 import { isThreadGoneError } from '../lib/isThreadGoneError';
 import { readChatErrorCode } from '../lib/readChatErrorCode';
@@ -126,10 +126,12 @@ export function useAssistantChat(threadId: string | null, initialDraft: string, 
   // Known up front from Settings, or learned from a 409 on send. While keys load, sending stays open.
   const needsKey = (keys.status === 'ready' && keys.data.length === 0) || errorCode === NO_MODEL_KEY;
   const errorView = toErrorView(needsKey, errorCode, keys);
+  // The paused tool call is only reachable from the last message, so no new message until it's answered.
+  const awaitingApproval = hasPendingApproval(messages);
 
   async function submit() {
     const text = draft.trim();
-    if (!text || isBusy || isStarting || needsKey) return;
+    if (!text || isBusy || isStarting || needsKey || awaitingApproval) return;
     setWasStopped(false);
     setTripwireReason(null);
     setStartFailed(false);
@@ -190,6 +192,7 @@ export function useAssistantChat(threadId: string | null, initialDraft: string, 
     respondToApproval,
     errorView,
     needsKey,
+    awaitingApproval,
     historyFailed,
   };
 }

@@ -1,4 +1,4 @@
-import { getToolName, type DynamicToolUIPart, type ToolUIPart } from 'ai';
+import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai';
 
 type ApprovalPart = ToolUIPart | DynamicToolUIPart;
 
@@ -11,6 +11,16 @@ export type ApprovalRequest = {
   detail: string;
   /** Null while the card waits for the user; set once they answered and the reply is on its way. */
   answer: ApprovalAnswer | null;
+  /**
+   * Not in the last message: useChat only resends answers from the last message, so an answer here
+   * would never reach the server. The card says so instead of offering buttons.
+   */
+  expired: boolean;
+};
+
+/** Where the part's message sits in the conversation. */
+export type MessagePosition = {
+  isLastMessage: boolean;
 };
 
 type MatchJobArgs = {
@@ -80,15 +90,26 @@ function titleAndDetail(part: ApprovalPart): Pick<ApprovalRequest, 'title' | 'de
 }
 
 /** The card for a tool call waiting on the user (or on the reply to their answer); null otherwise. */
-export function approvalRequestOf(part: ApprovalPart): ApprovalRequest | null {
+export function approvalRequestOf({ isLastMessage }: MessagePosition, part: ApprovalPart): ApprovalRequest | null {
+  const expired = !isLastMessage;
   if (part.state === 'approval-requested') {
-    return { approvalId: part.approval.id, ...titleAndDetail(part), answer: null };
+    return { approvalId: part.approval.id, ...titleAndDetail(part), answer: null, expired };
   }
   if (part.state === 'approval-responded') {
     const answer: ApprovalAnswer = part.approval.approved ? 'approved' : 'declined';
-    return { approvalId: part.approval.id, ...titleAndDetail(part), answer };
+    return { approvalId: part.approval.id, ...titleAndDetail(part), answer, expired };
   }
   return null;
+}
+
+/**
+ * True while the last message is the assistant's and still waits on an Approve / Decline. The
+ * composer stays locked meanwhile, so a new message can't strand the paused tool call.
+ */
+export function hasPendingApproval(messages: UIMessage[]): boolean {
+  const last = messages.at(-1);
+  if (last?.role !== 'assistant') return false;
+  return last.parts.some((part) => isToolUIPart(part) && part.state === 'approval-requested');
 }
 
 /** The user's answer to one card. */

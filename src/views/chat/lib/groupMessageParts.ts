@@ -1,6 +1,6 @@
 import { getToolName, isTextUIPart, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai';
 import { isJobMatchResult, type JobMatchResult } from '@/entities/job';
-import { approvalRequestOf, type ApprovalRequest } from './approvalRequest';
+import { approvalRequestOf, type ApprovalRequest, type MessagePosition } from './approvalRequest';
 import { modelSwitchOf, modelSwitchText } from './streamParts';
 
 export type ToolPart = ToolUIPart | DynamicToolUIPart;
@@ -25,7 +25,7 @@ function matchResultOf(part: ToolPart): JobMatchResult | null {
  * Approve / Decline card, turns finished job matches into a card, turns a backup-key switch into a
  * note, and drops parts the UI doesn't render.
  */
-export function groupMessageParts(message: UIMessage): MessageBlock[] {
+export function groupMessageParts(message: UIMessage, position: MessagePosition): MessageBlock[] {
   return message.parts.reduce<MessageBlock[]>((blocks, part, index) => {
     const key = `${message.id}-${index}`;
     if (isTextUIPart(part)) {
@@ -34,7 +34,7 @@ export function groupMessageParts(message: UIMessage): MessageBlock[] {
     const modelSwitch = modelSwitchOf(part);
     if (modelSwitch) return [...blocks, { kind: 'note', key, text: modelSwitchText(modelSwitch) }];
     if (!isToolUIPart(part)) return blocks;
-    const request = approvalRequestOf(part);
+    const request = approvalRequestOf(position, part);
     if (request) return [...blocks, { kind: 'approval', key, request }];
     const result = matchResultOf(part);
     if (result) return [...blocks, { kind: 'match', key, result }];

@@ -2,11 +2,15 @@ import { ArrowUp, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { AssistantChatState } from '../hooks/useAssistantChat';
 
+const APPROVAL_HINT = 'Approve or decline the request above to continue.';
+const DISCLAIMER = 'AI can make mistakes. Review drafts before submitting applications.';
+
 type ChatComposerProps = {
-  chat: Pick<AssistantChatState, 'draft' | 'setDraft' | 'submit' | 'isBusy' | 'stop' | 'needsKey'>;
+  chat: Pick<AssistantChatState, 'draft' | 'setDraft' | 'submit' | 'isBusy' | 'stop' | 'needsKey' | 'awaitingApproval'>;
 };
 
 export function ChatComposer({ chat }: ChatComposerProps) {
+  const isLocked = chat.needsKey || chat.awaitingApproval;
   return (
     <form
       className="border-t bg-card px-4 pt-3 pb-3 sm:px-8"
@@ -23,8 +27,9 @@ export function ChatComposer({ chat }: ChatComposerProps) {
           id="assistant-draft"
           rows={1}
           value={chat.draft}
-          // Without a saved key the chat can't answer; the banner above says why and links to Settings.
-          disabled={chat.needsKey}
+          // Without a saved key the chat can't answer (the banner says why); a pending approval must be
+          // answered first (the line below says so).
+          disabled={isLocked}
           onChange={(event) => chat.setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -39,13 +44,13 @@ export function ChatComposer({ chat }: ChatComposerProps) {
             <Square className="size-3.5 fill-current" aria-hidden />
           </Button>
         ) : (
-          <Button type="submit" size="icon" aria-label="Send message" disabled={chat.needsKey || !chat.draft.trim()}>
+          <Button type="submit" size="icon" aria-label="Send message" disabled={isLocked || !chat.draft.trim()}>
             <ArrowUp className="size-4" aria-hidden />
           </Button>
         )}
       </div>
-      <p className="mt-2 text-center text-xs text-muted-foreground">
-        AI can make mistakes. Review drafts before submitting applications.
+      <p role="status" className="mt-2 text-center text-xs text-muted-foreground">
+        {chat.awaitingApproval ? APPROVAL_HINT : DISCLAIMER}
       </p>
     </form>
   );

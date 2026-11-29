@@ -10,13 +10,15 @@ import { ToolActivity } from './ToolActivity';
 type ChatMessageProps = {
   message: UIMessage;
   isStreaming: boolean;
+  /** Only the last message's approval cards can still be answered. */
+  isLastMessage: boolean;
   /** A request is in flight (an approval answer shows as pending meanwhile). */
   isBusy: boolean;
   onApprovalResponse: (response: ApprovalResponse) => void;
 };
 
-export function ChatMessage({ message, isStreaming, isBusy, onApprovalResponse }: ChatMessageProps) {
-  const blocks = groupMessageParts(message);
+export function ChatMessage({ message, isStreaming, isLastMessage, isBusy, onApprovalResponse }: ChatMessageProps) {
+  const blocks = groupMessageParts(message, { isLastMessage });
   if (blocks.length === 0) return null;
 
   if (message.role === 'user') {

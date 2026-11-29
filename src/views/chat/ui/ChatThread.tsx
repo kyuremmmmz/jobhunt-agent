@@ -50,6 +50,7 @@ export function ChatThread({ threadId, initialDraft, notice, handoff, onTurnFini
                 key={message.id}
                 message={message}
                 isStreaming={chat.status === 'streaming' && message.id === lastId}
+                isLastMessage={message.id === lastId}
                 isBusy={chat.isBusy}
                 onApprovalResponse={chat.respondToApproval}
               />
