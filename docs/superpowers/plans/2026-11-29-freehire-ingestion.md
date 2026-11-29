@@ -361,23 +361,23 @@ export default crons;
 
 ### Task 4: Live smoke run (needs the owner's keywords)
 
-- [ ] **Step 1:** Get keywords from the owner. With approval, set them on the **dev** deployment:
+- [x] **Step 1:** Get keywords from the owner. With approval, set them on the **dev** deployment:
 
   ```bash
   npx convex env set FREEHIRE_QUERIES "<keywords>"
   ```
 
-- [ ] **Step 2:** Push, then run once. The summary log should show inserted > 0.
+- [x] **Step 2:** Push, then run once. The summary log should show inserted > 0.
 
   ```bash
   npx convex dev --once
   npx convex run jobPostings/actions:fetchFromFreehire
   ```
 
-- [ ] **Step 3:** Check the data. Rows should have real titles, applyUrl, and postedAt.
+- [x] **Step 3:** Check the data. Rows should have real titles, applyUrl, and postedAt.
 
   ```bash
   npx convex data jobPostings --limit 5
   ```
 
-- [ ] **Step 4:** Run the action again. The summary should show inserted counting only new postings and updated counting the rest, with no duplicates.
+- [x] **Step 4:** Run the action again. The summary should show inserted counting only new postings and updated counting the rest, with no duplicates.
