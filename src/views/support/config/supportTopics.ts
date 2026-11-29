@@ -42,7 +42,7 @@ export const SUPPORT_TOPICS: SupportTopic[] = [
     id: 'what-is-saved',
     question: 'Which changes are saved?',
     answer:
-      'Job postings, matches, and applications come from your account. Saving a match, editing an application, and your settings are not stored yet, so those changes last until you reload.',
+      'Everything is saved to your account: saved matches, applications and their checklists, your settings, and your resume file. New job postings arrive on their own every 6 hours.',
   },
 ];
 

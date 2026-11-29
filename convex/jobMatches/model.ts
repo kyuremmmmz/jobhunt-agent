@@ -35,4 +35,8 @@ export const jobMatchCard = jobMatchSummary.extend({
 
 export type JobMatchCard = Infer<typeof jobMatchCard>;
 
+export const removeJobMatchArgs = v.object({
+  jobMatchId: v.id('jobMatches'),
+});
+
 export const setJobSavedArgs = v.object({ jobMatchId: v.id('jobMatches'), saved: v.boolean() });

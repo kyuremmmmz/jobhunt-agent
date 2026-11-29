@@ -10,7 +10,7 @@ import { UpNextCard } from './UpNextCard';
 
 type ApplicationDetailBodyProps = {
   application: ApplicationDetail;
-  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem'>;
+  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'isSavingItem'>;
   idPrefix: string;
 };
 
@@ -35,7 +35,12 @@ export function ApplicationDetailBody({ application, page, idPrefix }: Applicati
       {application.checklist.length > 0 && (
         <section className="flex flex-col gap-2">
           <h3 className="type-overline">Prep checklist</h3>
-          <PrepChecklist idPrefix={idPrefix} items={application.checklist} onToggle={(itemId) => page.toggleChecklistItem(application.id, itemId)} />
+          <PrepChecklist
+            idPrefix={idPrefix}
+            items={application.checklist}
+            isSaving={(itemId) => page.isSavingItem(application.id, itemId)}
+            onToggle={(itemId) => void page.toggleChecklistItem(application.id, itemId)}
+          />
         </section>
       )}
       <section className="flex flex-col gap-3">

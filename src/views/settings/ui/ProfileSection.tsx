@@ -30,7 +30,7 @@ export function ProfileSection({ form }: { form: SettingsFormState }) {
           value={values.location}
           onChange={(value) => setField('location', value)}
         />
-        <ResumeRow resume={values.resume} onReplace={form.replaceResume} />
+        <ResumeRow form={form} />
       </div>
     </Panel>
   );

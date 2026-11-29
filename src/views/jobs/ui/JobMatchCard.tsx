@@ -3,6 +3,7 @@ import { EligibilityBadge, formatJobMeta, type JobMatchDetail } from '@/entities
 import { cn } from '@/lib/utils';
 import { MatchDetailBody } from './MatchDetailBody';
 import { PrepareApplicationLink } from './PrepareApplicationLink';
+import { RemoveMatchButton } from './RemoveMatchButton';
 import { SaveJobButton } from './SaveJobButton';
 
 type JobMatchCardProps = {
@@ -10,12 +11,24 @@ type JobMatchCardProps = {
   isSelected: boolean;
   isExpanded: boolean;
   isSaved: boolean;
+  isSaving: boolean;
   onSelect: () => void;
   onToggleExpanded: () => void;
   onToggleSaved: () => void;
+  onRemove: () => Promise<boolean>;
 };
 
-export function JobMatchCard({ job, isSelected, isExpanded, isSaved, onSelect, onToggleExpanded, onToggleSaved }: JobMatchCardProps) {
+export function JobMatchCard({
+  job,
+  isSelected,
+  isExpanded,
+  isSaved,
+  isSaving,
+  onSelect,
+  onToggleExpanded,
+  onToggleSaved,
+  onRemove,
+}: JobMatchCardProps) {
   const detailId = `match-detail-${job.id}`;
 
   return (
@@ -47,7 +60,7 @@ export function JobMatchCard({ job, isSelected, isExpanded, isSaved, onSelect, o
             <EligibilityBadge eligibility={job.eligibility} />
           </div>
         </div>
-        <SaveJobButton title={job.title} isSaved={isSaved} onToggle={onToggleSaved} className="relative z-10" />
+        <SaveJobButton title={job.title} isSaved={isSaved} isSaving={isSaving} onToggle={onToggleSaved} className="relative z-10" />
       </div>
       <div className="border-t px-4 py-3 sm:px-5 xl:hidden">
         <button
@@ -64,6 +77,7 @@ export function JobMatchCard({ job, isSelected, isExpanded, isSaved, onSelect, o
           <div id={detailId} className="flex flex-col gap-6 pt-3 pb-2">
             <MatchDetailBody job={job} />
             <PrepareApplicationLink job={job} />
+            <RemoveMatchButton job={job} onRemove={onRemove} />
           </div>
         )}
       </div>

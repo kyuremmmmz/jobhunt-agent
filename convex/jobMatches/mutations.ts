@@ -3,7 +3,7 @@ import { mutation, type MutationCtx } from '../_generated/server';
 import { getOwner } from '../lib/auth';
 import { err, ok, resultOf } from '../lib/result';
 import type { JobMatch } from '../../src/shared/schemas/job-match';
-import { jobMatchInput, type JobMatchId } from './model';
+import { jobMatchInput, removeJobMatchArgs, setJobSavedArgs, type JobMatchId } from './model';
 
 const norm = (s: string) => s.toLowerCase().trim().replace(/\s+/g, ' ');
 
@@ -40,5 +40,35 @@ export const save = mutation({
     const owner = await getOwner(ctx);
     if (!owner) return err('UNAUTHENTICATED');
     return ok(await upsertJobMatch(ctx, owner, match));
+  },
+});
+
+export const setSaved = mutation({
+  args: setJobSavedArgs,
+  returns: resultOf(v.null()),
+  handler: async (ctx, { jobMatchId, saved }) => {
+    const owner = await getOwner(ctx);
+    if (!owner) return err('UNAUTHENTICATED');
+
+    const match = await ctx.db.get('jobMatches', jobMatchId);
+    if (!match || match.ownerTokenIdentifier !== owner) return err('NOT_FOUND');
+
+    await ctx.db.patch('jobMatches', jobMatchId, { saved });
+    return ok(null);
+  },
+});
+
+export const remove = mutation({
+  args: removeJobMatchArgs,
+  returns: resultOf(v.null()),
+  handler: async (ctx, { jobMatchId }) => {
+    const owner = await getOwner(ctx);
+    if (!owner) return err('UNAUTHENTICATED');
+
+    const match = await ctx.db.get('jobMatches', jobMatchId);
+    if (!match || match.ownerTokenIdentifier !== owner) return err('NOT_FOUND');
+
+    await ctx.db.delete('jobMatches', jobMatchId);
+    return ok(null);
   },
 });

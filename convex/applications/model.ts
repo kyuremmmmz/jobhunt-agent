@@ -50,8 +50,13 @@ export const applicationDetail = applicationSummary.extend({
 });
 
 export type ApplicationDetail = Infer<typeof applicationDetail>;
+export type ApplicationStage = Infer<typeof applicationStage>;
 
 export const createApplicationArgs = applicationSummary.omit('id');
+export const removeApplicationArgs = v.object({
+  applicationId: v.id('applications'),
+});
+
 export const setApplicationStageArgs = v.object({ applicationId: v.id('applications'), stage: applicationStage });
 export const setChecklistItemDoneArgs = v.object({
   applicationId: v.id('applications'),

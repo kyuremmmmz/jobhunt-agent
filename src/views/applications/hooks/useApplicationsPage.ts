@@ -1,52 +1,69 @@
 import { useState } from 'react';
-import { useApplications, type ApplicationDetail, type ApplicationStage } from '@/entities/application';
+import {
+  useApplicationMutations,
+  useApplications,
+  type ApplicationDetail,
+  type ApplicationStage,
+} from '@/entities/application';
 import type { NewApplication } from '@/features/add-application';
 import { DISPLAY_TIME_ZONE } from '@/shared/config/time';
-import { changeStage, createApplication } from '../lib/applicationChanges';
 
 export type StageFilter = ApplicationStage | 'ALL';
-
-type ApplicationsChange = (previous: ApplicationDetail[]) => ApplicationDetail[];
 
 const NO_APPLICATIONS: ApplicationDetail[] = [];
 
 export function useApplicationsPage() {
   const remote = useApplications();
-  const loaded = remote.status === 'ready' ? remote.data : NO_APPLICATIONS;
-  // Edits aren't stored yet: they last for this visit, starting from the real list.
-  const [edited, setEdited] = useState<ApplicationDetail[] | null>(null);
-  const applications = edited ?? loaded;
+  const mutations = useApplicationMutations();
+  const applications = remote.status === 'ready' ? remote.data : NO_APPLICATIONS;
   const [stageFilter, setStageFilter] = useState<StageFilter>('ALL');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Checklist items with a save in flight, as "applicationId:itemId".
+  const [savingItems, setSavingItems] = useState<ReadonlySet<string>>(() => new Set());
 
   const visible = stageFilter === 'ALL' ? applications : applications.filter((a) => a.stage === stageFilter);
   const selected = visible.find((a) => a.id === selectedId) ?? visible[0];
 
-  function edit(change: ApplicationsChange) {
-    setEdited((previous) => change(previous ?? loaded));
+  function report(saved: boolean) {
+    setSaveFailed(!saved);
   }
 
-  function update(id: string, change: (application: ApplicationDetail) => ApplicationDetail) {
-    edit((previous) => previous.map((a) => (a.id === id ? change(a) : a)));
+  function setStage(id: string, stage: ApplicationStage): Promise<boolean> {
+    return mutations.setStage(id, stage);
   }
 
-  function setStage(id: string, stage: ApplicationStage) {
-    update(id, (a) => changeStage(a, stage, new Date().toISOString()));
+  function markSavingItem(key: string, isSaving: boolean) {
+    setSavingItems((previous) => {
+      const next = new Set(previous);
+      if (isSaving) next.add(key);
+      else next.delete(key);
+      return next;
+    });
   }
 
-  function toggleChecklistItem(id: string, itemId: string) {
-    update(id, (a) => ({
-      ...a,
-      checklist: a.checklist.map((item) => (item.id === itemId ? { ...item, done: !item.done } : item)),
-    }));
+  async function toggleChecklistItem(id: string, itemId: string) {
+    const key = `${id}:${itemId}`;
+    const application = applications.find((a) => a.id === id);
+    const item = application?.checklist.find((entry) => entry.id === itemId);
+    if (!item || savingItems.has(key)) return;
+
+    markSavingItem(key, true);
+    report(await mutations.setChecklistItemDone(id, itemId, !item.done));
+    markSavingItem(key, false);
   }
 
-  function add(application: NewApplication) {
-    const created = createApplication(application, new Date().toISOString());
-    edit((previous) => [created, ...previous]);
+  function remove(id: string): Promise<boolean> {
+    return mutations.remove(id);
+  }
+
+  async function add(application: NewApplication): Promise<boolean> {
+    const createdId = await mutations.create(application);
+    if (createdId === null) return false;
     setStageFilter('ALL');
-    setSelectedId(created.id);
+    setSelectedId(createdId);
+    return true;
   }
 
   function toggleExpanded(id: string) {
@@ -56,7 +73,7 @@ export function useApplicationsPage() {
 
   return {
     status: remote.status,
-    hasUnsavedEdits: edited !== null,
+    saveFailed,
     timeZone: DISPLAY_TIME_ZONE,
     total: applications.length,
     visible,
@@ -68,6 +85,8 @@ export function useApplicationsPage() {
     toggleExpanded,
     setStage,
     toggleChecklistItem,
+    isSavingItem: (id: string, itemId: string) => savingItems.has(`${id}:${itemId}`),
+    remove,
     add,
   };
 }

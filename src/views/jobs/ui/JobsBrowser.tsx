@@ -39,6 +39,11 @@ function MatchesView({ jobs }: MatchesViewProps) {
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_480px]">
+      {jobs.saveFailed && (
+        <p role="alert" className="text-sm text-destructive xl:col-span-2">
+          Couldn&apos;t save that match. Check your connection and try again.
+        </p>
+      )}
       {jobs.visible.length === 0 ? (
         <p className={NOTICE}>{emptyMatchesText(jobs)}</p>
       ) : (
@@ -50,9 +55,11 @@ function MatchesView({ jobs }: MatchesViewProps) {
               isSelected={job.id === jobs.selected?.id}
               isExpanded={job.id === jobs.expandedId}
               isSaved={jobs.isSaved(job.id)}
+              isSaving={jobs.isSaving(job.id)}
               onSelect={() => jobs.select(job.id)}
               onToggleExpanded={() => jobs.toggleExpanded(job.id)}
               onToggleSaved={() => jobs.toggleSaved(job.id)}
+              onRemove={() => jobs.removeMatch(job.id)}
             />
           ))}
         </ul>
@@ -61,7 +68,9 @@ function MatchesView({ jobs }: MatchesViewProps) {
         <MatchDetailPanel
           job={jobs.selected}
           isSaved={jobs.isSaved(jobs.selected.id)}
+          isSaving={jobs.isSaving(jobs.selected.id)}
           onToggleSaved={() => jobs.toggleSaved(jobs.selected.id)}
+          onRemove={() => jobs.removeMatch(jobs.selected.id)}
         />
       )}
     </div>
