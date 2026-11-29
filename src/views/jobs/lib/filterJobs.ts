@@ -1,6 +1,6 @@
 import type { JobMatchDetail } from '@/entities/job';
 
-export type JobsTab = 'all' | 'saved';
+export type JobsTab = 'postings' | 'all' | 'saved';
 export type JobsSort = 'match' | 'company';
 export type JobsFilters = { eligibleOnly: boolean; remoteOnly: boolean };
 

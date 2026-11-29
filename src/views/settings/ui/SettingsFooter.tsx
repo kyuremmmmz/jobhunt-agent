@@ -4,7 +4,7 @@ import type { SettingsFormState } from '../hooks/useSettingsForm';
 function statusText({ saveState, isDirty }: SettingsFormState) {
   if (saveState === 'invalid') return 'Fix the highlighted fields to save.';
   if (isDirty) return 'You have unsaved changes.';
-  if (saveState === 'saved') return 'Saved for this visit. Demo settings reset when you reload.';
+  if (saveState === 'saved') return "Saved for this visit only. Saving settings isn't connected yet, so they reset when you reload.";
   return '';
 }
 

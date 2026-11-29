@@ -1,6 +1,6 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { WORK_ARRANGEMENTS } from '../config/demoSettings';
+import { WORK_ARRANGEMENTS } from '../config/settingsOptions';
 import type { WorkArrangement } from '../model/types';
 
 type ArrangementFieldProps = {

@@ -10,9 +10,15 @@ import type { JobsBrowserState } from '../hooks/useJobsBrowser';
 
 const FIELD = 'h-11 w-full bg-transparent pr-3 pl-10 text-sm outline-none placeholder:text-muted-foreground';
 
-export function JobsSearchBar({ search }: { search: JobsBrowserState['search'] }) {
+type JobsSearchBarProps = {
+  search: JobsBrowserState['search'];
+  showEligibleFilter: boolean;
+};
+
+export function JobsSearchBar({ search, showEligibleFilter }: JobsSearchBarProps) {
   const { query, setQuery, location, setLocation, filters, setFilters } = search;
-  const activeFilters = Number(filters.eligibleOnly) + Number(filters.remoteOnly);
+  const eligibleActive = showEligibleFilter && filters.eligibleOnly;
+  const activeFilters = Number(eligibleActive) + Number(filters.remoteOnly);
 
   return (
     <div role="search" className="flex flex-col gap-2 rounded-card border bg-card p-2 shadow-card md:flex-row md:items-center">
@@ -33,13 +39,15 @@ export function JobsSearchBar({ search }: { search: JobsBrowserState['search'] }
           Filters{activeFilters > 0 && <span className="text-primary tabular-nums"> · {activeFilters}</span>}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuCheckboxItem
-            value="eligible-only"
-            checked={filters.eligibleOnly}
-            onCheckedChange={(checked) => setFilters({ ...filters, eligibleOnly: checked })}
-          >
-            Eligible only
-          </DropdownMenuCheckboxItem>
+          {showEligibleFilter && (
+            <DropdownMenuCheckboxItem
+              value="eligible-only"
+              checked={filters.eligibleOnly}
+              onCheckedChange={(checked) => setFilters({ ...filters, eligibleOnly: checked })}
+            >
+              Eligible only
+            </DropdownMenuCheckboxItem>
+          )}
           <DropdownMenuCheckboxItem
             value="remote-only"
             checked={filters.remoteOnly}

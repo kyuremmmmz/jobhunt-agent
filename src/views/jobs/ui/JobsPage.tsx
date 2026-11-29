@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { DemoDataTag, PageHeader } from '@/shared/ui';
+import { PageHeader } from '@/shared/ui';
 import { JobsBrowser } from './JobsBrowser';
 
 // Re-keyed on URL change so a new top-bar search or "View match" link resets local state.
@@ -23,7 +23,6 @@ export function JobsPage() {
       <PageHeader
         title="Find matches"
         description="Review roles analyzed by your agent against your profile."
-        actions={<DemoDataTag />}
       />
       <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading matches…</p>}>
         <JobsBrowserFromUrl />

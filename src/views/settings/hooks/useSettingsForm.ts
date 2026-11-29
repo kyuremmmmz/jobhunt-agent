@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { DEMO_SETTINGS } from '../config/demoSettings';
+import { EMPTY_SETTINGS } from '../config/settingsOptions';
 import { hasErrors, isSameSettings, validateSettings } from '../lib/validateSettings';
 import type { NotificationKey, Settings, SettingsErrors, WorkArrangement } from '../model/types';
 
 type SaveState = 'idle' | 'saved' | 'invalid';
 
-// Demo only: values live in component state and reset on reload.
+// Not stored yet: values live in component state and reset on reload.
 export function useSettingsForm() {
-  const [saved, setSaved] = useState<Settings>(DEMO_SETTINGS);
-  const [values, setValues] = useState<Settings>(DEMO_SETTINGS);
+  const [saved, setSaved] = useState<Settings>(EMPTY_SETTINGS);
+  const [values, setValues] = useState<Settings>(EMPTY_SETTINGS);
   const [errors, setErrors] = useState<SettingsErrors>({});
   const [saveState, setSaveState] = useState<SaveState>('idle');
 

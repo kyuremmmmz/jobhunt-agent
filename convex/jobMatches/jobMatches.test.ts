@@ -108,3 +108,50 @@ describe('jobMatches.save', () => {
     expect(rows).toHaveLength(2);
   });
 });
+
+describe('jobMatches.list', () => {
+  it('rejects signed-out readers', async () => {
+    const t = convexTest(schema, modules);
+
+    await expect(t.query(api.jobMatches.queries.list, {})).resolves.toEqual({
+      ok: false,
+      error: 'UNAUTHENTICATED',
+    });
+  });
+
+  it("returns only the owner's matches, highest score first", async () => {
+    const t = convexTest(schema, modules);
+    const owner = t.withIdentity({ tokenIdentifier: 'owner' });
+    const other = t.withIdentity({ tokenIdentifier: 'other' });
+    await owner.mutation(api.jobMatches.mutations.save, { match: match({ title: 'Low', matchScore: 40 }) });
+    await owner.mutation(api.jobMatches.mutations.save, { match: match({ title: 'High', company: 'Beta', matchScore: 90 }) });
+    await other.mutation(api.jobMatches.mutations.save, { match: match({ title: 'Not mine', matchScore: 99 }) });
+
+    const result = await owner.query(api.jobMatches.queries.list, {});
+
+    if (!result.ok) throw new Error(result.error);
+    expect(result.data.map((card) => card.title)).toEqual(['High', 'Low']);
+  });
+
+  it('maps a match to the card shape', async () => {
+    const t = convexTest(schema, modules);
+    const owner = t.withIdentity({ tokenIdentifier: 'owner' });
+    const saved = match({ company: null });
+    saved.reasoning = 'Strong React background. Missing GraphQL.';
+    await owner.mutation(api.jobMatches.mutations.save, { match: saved });
+
+    const result = await owner.query(api.jobMatches.queries.list, {});
+
+    if (!result.ok) throw new Error(result.error);
+    expect(result.data[0]).toMatchObject({
+      title: 'Frontend Engineer',
+      company: 'Unknown company',
+      workArrangement: 'Remote',
+      employmentType: 'Full-time',
+      summary: 'Strong React background.',
+      reasoning: 'Strong React background. Missing GraphQL.',
+      confidence: 'HIGH',
+      saved: false,
+    });
+  });
+});

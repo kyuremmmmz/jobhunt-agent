@@ -1,16 +1,20 @@
 import type { NotificationKey, Settings, WorkArrangement } from '../model/types';
 
-// Fictional sample profile shown until the backend is connected.
-export const DEMO_SETTINGS: Settings = {
-  fullName: 'Alex Rivera',
-  headline: 'Frontend engineer · 6 years with React and TypeScript',
-  location: 'Manila, Philippines',
-  resume: { fileName: 'alex-rivera-resume.pdf', updatedAt: '2026-11-12T09:15:00+08:00' },
-  targetRoles: 'Senior frontend engineer, Full-stack engineer',
-  preferredLocations: 'Remote (Philippines), Metro Manila',
-  arrangements: ['REMOTE', 'HYBRID'],
+// Blank profile until settings are stored in Convex.
+export const EMPTY_SETTINGS: Settings = {
+  fullName: '',
+  headline: '',
+  location: '',
+  resume: null,
+  targetRoles: '',
+  preferredLocations: '',
+  arrangements: [],
   minSalary: '',
-  notifications: { newMatches: true, interviewReminders: true, weeklySummary: false },
+  notifications: {
+    newMatches: true,
+    interviewReminders: true,
+    weeklySummary: false,
+  },
 };
 
 export const WORK_ARRANGEMENTS: { value: WorkArrangement; label: string }[] = [

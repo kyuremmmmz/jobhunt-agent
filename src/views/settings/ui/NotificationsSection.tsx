@@ -1,6 +1,6 @@
 import { Switch } from '@/components/ui/switch';
 import { Panel } from '@/shared/ui';
-import { NOTIFICATION_OPTIONS } from '../config/demoSettings';
+import { NOTIFICATION_OPTIONS } from '../config/settingsOptions';
 import type { SettingsFormState } from '../hooks/useSettingsForm';
 
 export function NotificationsSection({ form }: { form: SettingsFormState }) {
