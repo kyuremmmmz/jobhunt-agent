@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toChatErrorCode, type ChatErrorCode } from './chatErrorCode';
+import { isChatErrorCode, toChatErrorCode, type ChatErrorCode } from './chatErrorCode';
 
 const CODES: ChatErrorCode[] = ['MODEL_KEY_REJECTED', 'MODEL_RATE_LIMITED', 'MODEL_UNAVAILABLE'];
 
@@ -36,5 +36,17 @@ describe('toChatErrorCode', () => {
     const code = toChatErrorCode(secretish);
     expect(CODES).toContain(code);
     expect(code).not.toContain('sk-abc123');
+  });
+});
+
+describe('isChatErrorCode', () => {
+  it('accepts each of the three codes', () => {
+    CODES.forEach((code) => expect(isChatErrorCode(code)).toBe(true));
+  });
+
+  it('rejects other strings', () => {
+    expect(isChatErrorCode('NO_MODEL_KEY')).toBe(false);
+    expect(isChatErrorCode('Prompt injection detection failed')).toBe(false);
+    expect(isChatErrorCode('')).toBe(false);
   });
 });
