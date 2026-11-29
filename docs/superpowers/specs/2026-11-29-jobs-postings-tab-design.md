@@ -10,7 +10,8 @@ the app shows it. The owner wants those postings on the Jobs page as real data.
 ## Goals
 
 - `/jobs` opens on a **New postings** tab listing real postings, newest first.
-- 25 at a time, with a **Load more** button.
+- Paginated infinite scroll: 25 per page; the next page loads as the owner
+  scrolls near the end of the list.
 - The existing search bar works on postings: keyword (title, company, skills),
   location, and remote only.
 - Each posting has an **Apply ↗** link that opens the original posting.
@@ -36,25 +37,34 @@ the app shows it. The owner wants those postings on the Jobs page as real data.
 - C. A separate `/postings` route. Clean, but adds a nav item and leaves `/jobs`
   fake. Rejected.
 
+Loading more:
+
+- **Paginated infinite scroll with `usePaginatedQuery` (chosen by owner).**
+  Native Convex cursors, and each page is its own subscription. Cost: it
+  breaks the `Result` wrapper rule for this one query.
+- A growing `limit` with **Load more** (first draft). Keeps `Result`, but
+  re-reads every loaded row on each click and isn't infinite scroll. Rejected.
+
 ## Design
 
 ### Backend: `convex/jobPostings/queries.ts`
 
 ```text
 list (public query)
-  args:    { limit: number }               // clamped to 1..100
-  returns: resultOf(jobPostingPage)
-  getOwner → null → err('UNAUTHENTICATED')
-  read by_postedAt, newest first, take(limit + 1)
-  → ok(toJobPostingPage(rows, limit))
+  args:    { paginationOpts: paginationOptsValidator }   // passed to .paginate() unchanged
+  returns: paginationResultValidator(jobPostingCard)
+  getOwner → null → empty, finished page (no rows leak)
+  read by_postedAt, order('desc'), paginate(paginationOpts)
+  → { ...result, page: result.page.map(toJobPostingCard) }
 ```
 
-`take(limit + 1)` tells us whether there is more without counting the table.
-**Load more** raises `limit` by 25. The query re-runs with the bigger limit, so
-no cursor and no `usePaginatedQuery`. That hook can't be used here anyway,
-because it needs the raw page shape and rule 8 wraps every return in `Result`.
+**Rule 8 exception (owner asked for infinite scroll):** `usePaginatedQuery`
+only accepts the raw `{ page, isDone, continueCursor }` shape, so paginated
+queries return that instead of a `Result`. Signed-out callers get an empty,
+finished page. The client never calls it signed out (see the hook below).
+AGENTS.md rule 8 gets one line recording this exception.
 
-`convex/jobPostings/model.ts` gains these validators and aliases:
+`convex/jobPostings/model.ts` gains this validator and aliases:
 
 ```ts
 jobPostingCard = v.object({
@@ -68,31 +78,26 @@ jobPostingCard = v.object({
   postedAt: v.number(),
 })
 
-jobPostingPage = v.object({
-  postings: v.array(jobPostingCard),
-  hasMore: v.boolean(),
-})
-
 type JobPostingCard = Infer<typeof jobPostingCard>
-type JobPostingPage = Infer<typeof jobPostingPage>
+type JobPostingCardPage = PaginationResult<JobPostingCard>
 ```
 
-`convex/jobPostings/mappers.ts` holds `toJobPostingCard(doc)` and
-`toJobPostingPage(docs, limit)`.
+`convex/jobPostings/mappers.ts` holds `toJobPostingCard(doc)`.
 
 ### Frontend
 
 ```text
 src/entities/job/
 ├── model/types.ts           + JobPosting (mirrors JobPostingCard)
-├── hooks/useJobPostings.ts  new: useQuery(list, { limit }) → { status, postings, hasMore, loadMore }
+├── hooks/useJobPostings.ts  new: usePaginatedQuery(list, signed in ? {} : 'skip', { initialNumItems: 25 })
 └── lib/formatPostedAgo.ts   new: (postedAt, now) → "3h ago"
 
 src/views/jobs/
 ├── ui/JobsToolbar.tsx       tabs: New postings · Matches · Saved
 ├── ui/JobsBrowser.tsx       postings tab → postings list; other tabs → today's match list + panel
 ├── ui/JobPostingCard.tsx    new: title, company · location · posted ago, skills, Apply ↗
-├── ui/JobPostingsList.tsx   new: list + loading / empty / error + Load more
+├── ui/JobPostingsList.tsx   new: list + loading / empty states + scroll sentinel
+├── hooks/useInfiniteScroll.ts new: IntersectionObserver on the sentinel → loadMore(25)
 ├── lib/filterPostings.ts    new: keyword, location, remote-only
 └── hooks/useJobsBrowser.ts  default tab 'postings'; ?match=<id> still opens Matches
 ```
@@ -105,17 +110,27 @@ src/views/jobs/
 | Location | matches `location` text |
 | Remote only | `workMode === 'remote'`, or `location` contains "remote" (many postings have no work mode) |
 | Eligible only, Sort | hidden; postings are always newest first |
-| Tab count | loaded count, with `+` when `hasMore` (no full-table count) |
+| Tab count | loaded count, with `+` until the last page is loaded (no full-table count) |
 | Demo tag | shown only on Matches / Saved |
 
-Filters run on the postings already loaded. If filters hide everything and
-`hasMore` is true, the empty state offers **Load more**.
+### Infinite scroll
+
+- A sentinel row sits after the last card. When it comes within ~400px of the
+  viewport and status is `CanLoadMore`, the next 25 load.
+- The sentinel holds a real **Load more** button too. It's the keyboard and
+  screen-reader path, and the fallback when the observer doesn't fire again.
+- Status `LoadingMore` shows "Loading more…"; `Exhausted` shows "That's
+  everything from the last 30 days."
+- Filters run on the postings already loaded. If filters hide most cards, the
+  sentinel stays in view: the observer fires once per entry into view, so it
+  loads one page and then stops, and the **Load more** button takes over. It
+  never chain-loads the whole table.
 
 ### States
 
-- Loading: 3 placeholder cards.
+- Loading first page: 3 placeholder cards.
 - Empty: "No postings yet. New ones arrive every 6 hours."
-- Error: "Couldn't load postings." (same tone as the dashboard).
+- A thrown query error goes to the route's error boundary (no special state this round).
 
 ### Safety
 
@@ -127,8 +142,8 @@ Filters run on the postings already loaded. If filters hide everything and
 
 ## Tests
 
-- `list`: signed out → `UNAUTHENTICATED`; newest first; `limit` respected and
-  `hasMore` correct; `limit` clamped to 100.
+- `list`: signed out → empty, finished page; newest first; second page
+  continues from the cursor with no overlap; rows mapped to the card shape.
 - `filterPostings`: keyword over skills, location, remote-only with a null
   work mode.
 - `formatPostedAgo`: minutes, hours, days.
