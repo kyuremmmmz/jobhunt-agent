@@ -33,7 +33,7 @@ src/
 │   │   └── applications/page.tsx
 │   ├── sign-in/                # public Clerk sign-in route
 │   └── api/                    # route handlers (Mastra entry points)
-│       └── _lib/               # private: guardOwner (owner check for handlers)
+│       └── _lib/               # private: guardSignedIn (sign-in check for handlers)
 ├── proxy.ts    # Clerk middleware (Next 16 proxy): guards every route via decideAccess
 ├── views/      # FSD "pages" layer (renamed: src/pages = Next Pages Router)
 ├── widgets/    # screen sections
@@ -60,8 +60,10 @@ Imports point down only: `app → views → widgets → features → entities �
 
 ## Auth
 
-- Clerk, owner-only. `src/proxy.ts` plus the pure `decideAccess` guard every route.
-- Every `/api` handler also calls `guardOwner` (`src/app/api/_lib/`) before doing work.
+- Clerk login; any signed-in user is allowed. Who can sign up is controlled in Clerk
+  (Configure → Restrictions → Sign-up mode: Restricted, owner's email only).
+  `src/proxy.ts` plus the pure `decideAccess` guard every route.
+- Every `/api` handler also calls `guardSignedIn` (`src/app/api/_lib/`) before doing work.
 - Convex functions get the owner only through `getOwner(ctx)`.
 - The chat route passes Mastra a server-built `RequestContext` holding a
   `getConvexToken` getter (never a token string); tools call it on demand.
@@ -94,7 +96,7 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 | `convex/<feature>/model.ts` | Types, validators, and contracts only — no functions |
 | `convex/<feature>/<feature>.test.ts` | Tests beside the feature they cover |
 | `convex/lib/` | Shared backend helpers: authentication (`getOwner`), `result.ts` (`ok`/`err`/`resultOf`), `validators.ts` for cross-feature primitives |
-| `convex/integrations/<provider>.ts` | Provider-specific requests and response mapping |
+| `convex/integrations/<provider>/` | One folder per external provider: `<provider>.ts` (requests + parsing), `model.ts` (response contracts: Zod schemas and aliases only), `mappers.ts` (provider shape → our input) |
 | `convex/schema.ts` | Convex tables and indexes (imports feature validators from `<feature>/model`) |
 | `convex/http.ts` and `convex/crons.ts` | HTTP routing and recurring schedules |
 | `convex/_generated/` | Convex-generated API references and types. Regenerate these through Convex tooling; never edit. |
@@ -133,8 +135,9 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 - Env: `NEXT_PUBLIC_CONVEX_URL` (client + server), `CONVEX_DEPLOYMENT` (CLI).
   `npx convex dev` writes both to `.env.local` and regenerates `_generated/`.
   Next also needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`,
-  `OWNER_CLERK_USER_ID`, `NEXT_PUBLIC_CLERK_SIGN_IN_URL`. Convex env
-  (`npx convex env set`) needs `CLERK_JWT_ISSUER_DOMAIN`.
+  `NEXT_PUBLIC_CLERK_SIGN_IN_URL`. Convex env
+  (`npx convex env set`) needs `CLERK_JWT_ISSUER_DOMAIN` and `FREEHIRE_QUERIES`
+  (comma-separated job search keywords for the 6-hourly freehire cron).
 
 <!-- convex-ai-start -->
 

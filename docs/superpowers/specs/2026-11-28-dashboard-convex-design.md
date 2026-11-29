@@ -107,6 +107,10 @@ dashboard without the owner doing anything extra.
   `OWNER_CLERK_USER_ID`, `CLERK_JWT_ISSUER_DOMAIN` (Convex env), existing
   `NEXT_PUBLIC_CONVEX_URL`. Update `.env.example` with names only.
 
+**Owner decision (2026-11-28, after build):** the `OWNER_CLERK_USER_ID` check was
+removed. Any signed-in Clerk user is allowed; Clerk's restricted sign-up mode is the
+only control over who that can be. Convex data stays per-user via `tokenIdentifier`.
+
 **Security model:** every Convex function calls `ctx.auth.getUserIdentity()`,
 throws if null, and reads/writes only rows whose `ownerTokenIdentifier` equals
 `identity.tokenIdentifier`. Next.js routes (pages, chat, Mastra catch-all) are

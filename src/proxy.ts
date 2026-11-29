@@ -8,7 +8,6 @@ export default clerkMiddleware(
     const decision = decideAccess({
       path: request.nextUrl.pathname,
       userId,
-      ownerId: process.env.OWNER_CLERK_USER_ID,
     });
 
     switch (decision) {
@@ -18,8 +17,6 @@ export default clerkMiddleware(
         return redirectToSignIn({ returnBackUrl: request.url });
       case 'unauthorized':
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      case 'forbidden':
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       default: {
         const unhandled: never = decision;
         throw new Error(`Unhandled access decision: ${unhandled}`);
