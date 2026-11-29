@@ -1,7 +1,7 @@
 import { v } from 'convex/values';
 import { internal } from '../_generated/api';
 import { internalAction } from '../_generated/server';
-import { searchFreehireJobs } from '../integrations/freehire';
+import { searchFreehireJobs } from '../integrations/freehire/freehire';
 import type { FetchSummary, JobPostingInput } from './model';
 
 const PAGE_SIZE = 25;

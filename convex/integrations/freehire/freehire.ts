@@ -1,51 +1,15 @@
-import { z } from 'zod';
-import type { JobPostingInput, ParsedPostings } from '../jobPostings/model';
+import type { ParsedPostings } from '../../jobPostings/model';
+import { toJobPostingInput } from './mappers';
+import {
+  freehireEnvelope,
+  freehireJob,
+  type FetchFn,
+} from './model';
 
 // freehire (MIT, https://github.com/strelov1/freehire): hosted keyless job search API.
 
 const SEARCH_URL = 'https://freehire.me/api/v1/jobs/search';
 const FETCH_TIMEOUT_MS = 15_000;
-
-const freehireWorkMode = z.enum(['remote', 'hybrid', 'onsite']);
-
-const freehireJob = z.object({
-  public_slug: z.string().min(1),
-  title: z.string().min(1),
-  company: z.string().min(1),
-  location: z.string().nullish(),
-  countries: z.array(z.string()).nullish(),
-  work_mode: freehireWorkMode.nullish().catch(null),
-  enrichment: z
-    .object({ employment_type: z.string().nullish() })
-    .nullish(),
-  skills: z.array(z.string()).nullish(),
-  // http(s) only: this URL becomes a link in the app, so javascript:/data: must never pass.
-  apply_url: z.httpUrl(),
-  posted_at: z.string().refine((value) => Number.isFinite(Date.parse(value))),
-});
-
-const freehireEnvelope = z.object({
-  data: z.array(z.unknown()),
-});
-
-type FreehireJob = z.infer<typeof freehireJob>;
-type FetchFn = typeof fetch;
-
-function toJobPostingInput(job: FreehireJob): JobPostingInput {
-  return {
-    source: 'freehire',
-    externalId: job.public_slug,
-    title: job.title,
-    company: job.company,
-    location: job.location ?? null,
-    countries: job.countries ?? [],
-    workMode: job.work_mode ?? null,
-    employmentType: job.enrichment?.employment_type ?? null,
-    skills: job.skills ?? [],
-    applyUrl: job.apply_url,
-    postedAt: Date.parse(job.posted_at),
-  };
-}
 
 /** Maps a search response. Throws on a bad envelope; skips (and counts) bad items. */
 export function parseFreehireJobs(body: unknown): ParsedPostings {

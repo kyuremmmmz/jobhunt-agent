@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { JobPostingInput } from '../jobPostings/model';
+import type { JobPostingInput } from '../../jobPostings/model';
 import { parseFreehireJobs, searchFreehireJobs } from './freehire';
+import type { FetchFn } from './model';
 
 type RawJob = Record<string, unknown>;
-type FetchFn = typeof fetch;
 type FetchCall = {
   url: URL;
   init: RequestInit | undefined;

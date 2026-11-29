@@ -96,7 +96,7 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 | `convex/<feature>/model.ts` | Types, validators, and contracts only — no functions |
 | `convex/<feature>/<feature>.test.ts` | Tests beside the feature they cover |
 | `convex/lib/` | Shared backend helpers: authentication (`getOwner`), `result.ts` (`ok`/`err`/`resultOf`), `validators.ts` for cross-feature primitives |
-| `convex/integrations/<provider>.ts` | Provider-specific requests and response mapping |
+| `convex/integrations/<provider>/` | One folder per external provider: `<provider>.ts` (requests + parsing), `model.ts` (response contracts: Zod schemas and aliases only), `mappers.ts` (provider shape → our input) |
 | `convex/schema.ts` | Convex tables and indexes (imports feature validators from `<feature>/model`) |
 | `convex/http.ts` and `convex/crons.ts` | HTTP routing and recurring schedules |
 | `convex/_generated/` | Convex-generated API references and types. Regenerate these through Convex tooling; never edit. |
