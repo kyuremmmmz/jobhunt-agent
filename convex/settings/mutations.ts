@@ -67,7 +67,11 @@ export const save = mutation({
     if (existing) {
       await ctx.db.patch('settings', existing._id, input);
     } else {
-      await ctx.db.insert('settings', { ...input, ownerTokenIdentifier: owner, resume: null });
+      await ctx.db.insert('settings', {
+        ...input,
+        ownerTokenIdentifier: owner,
+        resume: null,
+      });
     }
 
     return ok(null);
@@ -104,7 +108,11 @@ export const setResume = mutation({
     const existing = await ownSettings(ctx, owner);
 
     if (!existing) {
-      await ctx.db.insert('settings', { ...BLANK_SETTINGS, ownerTokenIdentifier: owner, resume });
+      await ctx.db.insert('settings', {
+        ...BLANK_SETTINGS,
+        ownerTokenIdentifier: owner,
+        resume,
+      });
       return ok(null);
     }
 

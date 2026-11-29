@@ -2,6 +2,7 @@
 
 import { useMutation } from 'convex/react';
 import { api, type StorageId } from '@/shared/api/convex';
+import { resumeContentType } from '../lib/resumeContentType';
 import type { ResumeUploadOutcome, SettingsInput } from '../model/types';
 
 type UploadResponse = {
@@ -35,7 +36,7 @@ export function useSettingsMutations(): SettingsMutations {
 
       const response = await fetch(uploadUrl.data, {
         method: 'POST',
-        headers: { 'Content-Type': file.type },
+        headers: { 'Content-Type': resumeContentType(file) },
         body: file,
       });
       if (!response.ok) return 'failed';

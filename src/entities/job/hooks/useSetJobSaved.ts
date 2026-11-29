@@ -8,15 +8,22 @@ export type SetJobSaved = (jobMatchId: string, saved: boolean) => void;
 
 const LIST_ARGS = {};
 
-/** Saves or unsaves a match. The list updates at once; Convex corrects it if the save fails. */
-export function useSetJobSaved(): SetJobSaved {
-  const setSaved = useMutation(api.jobMatches.mutations.setSaved).withOptimisticUpdate((store, { jobMatchId, saved }) => {
+function useSetSavedMutation() {
+  return useMutation(api.jobMatches.mutations.setSaved).withOptimisticUpdate((store, args) => {
     const current = store.getQuery(api.jobMatches.queries.list, LIST_ARGS);
     if (current === undefined) return;
-    store.setQuery(api.jobMatches.queries.list, LIST_ARGS, withSavedFlag(current, jobMatchId, saved));
+    store.setQuery(api.jobMatches.queries.list, LIST_ARGS, withSavedFlag(current, args.jobMatchId, args.saved));
   });
+}
+
+/** Saves or unsaves a match. The list updates at once; Convex corrects it if the save fails. */
+export function useSetJobSaved(): SetJobSaved {
+  const setSaved = useSetSavedMutation();
 
   return (jobMatchId, saved) => {
-    void setSaved({ jobMatchId: jobMatchId as JobMatchId, saved });
+    void setSaved({
+      jobMatchId: jobMatchId as JobMatchId,
+      saved,
+    });
   };
 }

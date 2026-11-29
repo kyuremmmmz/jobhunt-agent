@@ -9,13 +9,34 @@ type StageMeta = {
 };
 
 const STAGE_META: Record<ApplicationStage, StageMeta> = {
-  SAVED: { progress: 10, tone: 'neutral' },
-  PREPARING: { progress: 25, tone: 'warning' },
-  APPLIED: { progress: 40, tone: 'info' },
-  SCREENING: { progress: 55, tone: 'info' },
-  INTERVIEWING: { progress: 75, tone: 'success' },
-  OFFER: { progress: 100, tone: 'success' },
-  CLOSED: { progress: 100, tone: 'neutral' },
+  SAVED: {
+    progress: 10,
+    tone: 'neutral',
+  },
+  PREPARING: {
+    progress: 25,
+    tone: 'warning',
+  },
+  APPLIED: {
+    progress: 40,
+    tone: 'info',
+  },
+  SCREENING: {
+    progress: 55,
+    tone: 'info',
+  },
+  INTERVIEWING: {
+    progress: 75,
+    tone: 'success',
+  },
+  OFFER: {
+    progress: 100,
+    tone: 'success',
+  },
+  CLOSED: {
+    progress: 100,
+    tone: 'neutral',
+  },
 };
 
 /** Pipeline order, for pickers and filters. */

@@ -9,7 +9,11 @@ type SavableList<T, E> =
   | { ok: false; error: E };
 
 /** The cached match list with one match's saved flag set: the optimistic update for saving. */
-export function withSavedFlag<T extends Savable, E>(list: SavableList<T, E>, id: string, saved: boolean): SavableList<T, E> {
+export function withSavedFlag<T extends Savable, E>(
+  list: SavableList<T, E>,
+  id: string,
+  saved: boolean,
+): SavableList<T, E> {
   if (!list.ok) return list;
   return {
     ok: true,
