@@ -3,6 +3,7 @@ import { Agent, type ModelWithRetries } from '@mastra/core/agent';
 import type { MastraDBMessage } from '@mastra/core/agent/message-list';
 import { noopLogger } from '@mastra/core/logger';
 import type { ProcessInputArgs, Processor } from '@mastra/core/processors';
+import { PROMPT_INJECTION_BLOCKED } from '../../shared/config/chatErrorCodes';
 import { toChatErrorCode } from '../models/chatErrorCode';
 
 export type InjectionGuardOptions = {
@@ -14,7 +15,7 @@ export type InjectionGuardOptions = {
 type Abort = ProcessInputArgs['abort'];
 
 /** Sent as the tripwire reason when a flagged message has no usable rewrite. */
-export const INJECTION_BLOCKED_REASON = 'PROMPT_INJECTION_BLOCKED';
+export const INJECTION_BLOCKED_REASON = PROMPT_INJECTION_BLOCKED;
 
 function buildInstructions(detectionTypes: string[]): string {
   return [

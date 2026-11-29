@@ -36,6 +36,13 @@ export function ChatMessage({ message, isStreaming }: ChatMessageProps) {
             );
           }
           if (block.kind === 'match') return <JobMatchResultCard key={block.key} result={block.result} />;
+          if (block.kind === 'note') {
+            return (
+              <p key={block.key} className="text-xs text-muted-foreground">
+                {block.text}
+              </p>
+            );
+          }
           return <ToolActivity key={block.key} parts={block.parts} />;
         })}
       </div>

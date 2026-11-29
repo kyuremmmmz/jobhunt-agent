@@ -1,6 +1,8 @@
-export const CHAT_ERROR_CODES = ['MODEL_KEY_REJECTED', 'MODEL_RATE_LIMITED', 'MODEL_UNAVAILABLE'] as const;
+import type { ChatErrorCode } from '../../shared/config/chatErrorCodes';
 
-export type ChatErrorCode = (typeof CHAT_ERROR_CODES)[number];
+// The code list lives in src/shared so the browser can read it without importing Mastra.
+export { CHAT_ERROR_CODES, type ChatErrorCode } from '../../shared/config/chatErrorCodes';
+export { isChatErrorCode } from '../../shared/lib/isChatErrorCode';
 
 type ErrorLike = {
   statusCode?: unknown;
@@ -60,9 +62,4 @@ export function toChatErrorCode(error: unknown): ChatErrorCode {
   if (status === BAD_REQUEST_STATUS && invalidKey) return 'MODEL_KEY_REJECTED';
   if (status === RATE_LIMITED_STATUS) return 'MODEL_RATE_LIMITED';
   return 'MODEL_UNAVAILABLE';
-}
-
-/** True when a stream error or tripwire reason is one of the fixed chat error codes. */
-export function isChatErrorCode(value: string): value is ChatErrorCode {
-  return (CHAT_ERROR_CODES as readonly string[]).includes(value);
 }

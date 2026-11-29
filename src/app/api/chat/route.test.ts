@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RequestContext } from '@mastra/core/request-context'
+import type { ChunkType, MastraStreamTransform } from '@mastra/core/stream'
 
 type StreamOptions = {
   params: { requestContext: RequestContext }
   onError: (error: unknown) => string
+  experimentalTransform: MastraStreamTransform
 }
 
 const authMock = vi.fn()
@@ -97,5 +99,18 @@ describe('POST /api/chat', () => {
     expect(lastStreamOptions().onError(providerError)).toBe('MODEL_KEY_REJECTED')
     expect(JSON.stringify(logged.mock.calls)).not.toContain(RAW_KEY)
     logged.mockRestore()
+  })
+
+  it('notes a switch away from the primary key provider', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    await POST(chatRequest())
+    const transform = lastStreamOptions().experimentalTransform()
+    const writer = transform.writable.getWriter()
+    const reader = transform.readable.getReader()
+    const stepStart = { type: 'step-start', runId: 'r', from: 'AGENT', payload: { request: {}, provider: 'openai' } }
+    void writer.write(stepStart as ChunkType)
+    await reader.read()
+    const { value } = await reader.read()
+    expect(value).toEqual({ type: 'data-model-switch', data: { from: 'Google Gemini', to: 'OpenAI' } })
   })
 })

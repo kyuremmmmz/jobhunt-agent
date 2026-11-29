@@ -1,12 +1,14 @@
 import { getToolName, isTextUIPart, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai';
 import { isJobMatchResult, type JobMatchResult } from '@/entities/job';
+import { modelSwitchOf, modelSwitchText } from './streamParts';
 
 export type ToolPart = ToolUIPart | DynamicToolUIPart;
 
 export type MessageBlock =
   | { kind: 'text'; key: string; text: string }
   | { kind: 'tools'; key: string; parts: ToolPart[] }
-  | { kind: 'match'; key: string; result: JobMatchResult };
+  | { kind: 'match'; key: string; result: JobMatchResult }
+  | { kind: 'note'; key: string; text: string };
 
 // Key under which the assistant agent registers the match tool (src/mastra/agents/assistant-agent.ts).
 const MATCH_TOOL = 'matchJob';
@@ -18,7 +20,7 @@ function matchResultOf(part: ToolPart): JobMatchResult | null {
 
 /**
  * Collapses consecutive tool calls into one "steps" block, turns finished job matches into a card,
- * and drops parts the UI doesn't render.
+ * turns a backup-key switch into a note, and drops parts the UI doesn't render.
  */
 export function groupMessageParts(message: UIMessage): MessageBlock[] {
   return message.parts.reduce<MessageBlock[]>((blocks, part, index) => {
@@ -26,6 +28,8 @@ export function groupMessageParts(message: UIMessage): MessageBlock[] {
     if (isTextUIPart(part)) {
       return part.text.trim() ? [...blocks, { kind: 'text', key, text: part.text }] : blocks;
     }
+    const modelSwitch = modelSwitchOf(part);
+    if (modelSwitch) return [...blocks, { kind: 'note', key, text: modelSwitchText(modelSwitch) }];
     if (!isToolUIPart(part)) return blocks;
     const result = matchResultOf(part);
     if (result) return [...blocks, { kind: 'match', key, result }];

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import type { AssistantChatState } from '../hooks/useAssistantChat';
 
 type ChatComposerProps = {
-  chat: Pick<AssistantChatState, 'draft' | 'setDraft' | 'submit' | 'isBusy' | 'stop'>;
+  chat: Pick<AssistantChatState, 'draft' | 'setDraft' | 'submit' | 'isBusy' | 'stop' | 'needsKey'>;
 };
 
 export function ChatComposer({ chat }: ChatComposerProps) {
@@ -15,7 +15,7 @@ export function ChatComposer({ chat }: ChatComposerProps) {
         chat.submit();
       }}
     >
-      <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-panel border bg-card p-2 pl-3 shadow-[0_4px_12px_rgb(0_0_0/0.02)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+      <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-panel border bg-card p-2 pl-3 shadow-[0_4px_12px_rgb(0_0_0/0.02)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-[textarea:disabled]:opacity-50">
         <label htmlFor="assistant-draft" className="sr-only">
           Message the AI assistant
         </label>
@@ -23,6 +23,8 @@ export function ChatComposer({ chat }: ChatComposerProps) {
           id="assistant-draft"
           rows={1}
           value={chat.draft}
+          // Without a saved key the chat can't answer; the banner above says why and links to Settings.
+          disabled={chat.needsKey}
           onChange={(event) => chat.setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -37,7 +39,7 @@ export function ChatComposer({ chat }: ChatComposerProps) {
             <Square className="size-3.5 fill-current" aria-hidden />
           </Button>
         ) : (
-          <Button type="submit" size="icon" aria-label="Send message" disabled={!chat.draft.trim()}>
+          <Button type="submit" size="icon" aria-label="Send message" disabled={chat.needsKey || !chat.draft.trim()}>
             <ArrowUp className="size-4" aria-hidden />
           </Button>
         )}

@@ -11,6 +11,7 @@ import {
 } from '../../../mastra/models/resolveModels'
 import type { StoredModelKey } from '../../../shared/model/modelKey'
 import { guardSignedIn } from '../_lib/guardSignedIn'
+import { createModelSwitchTransform } from './_lib/modelSwitch'
 import { ModelKeyStoreUnavailable, readModelKeys } from '../_lib/modelKeyStore'
 
 // Registry key from src/mastra/index.ts; used by both the stream and the history load.
@@ -68,6 +69,8 @@ export async function POST(req: Request) {
     agentId: AGENT_ID,
     version: 'v7',
     onError: toClientError,
+    // Tells the chat when a backup key answered because the primary failed.
+    experimentalTransform: createModelSwitchTransform(keys[0].provider),
     params: {
       ...params,
       requestContext,
