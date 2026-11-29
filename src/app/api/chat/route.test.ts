@@ -3,7 +3,7 @@ import type { RequestContext } from '@mastra/core/request-context'
 import type { ChunkType, MastraStreamTransform } from '@mastra/core/stream'
 
 type StreamOptions = {
-  params: { requestContext: RequestContext }
+  params: { requestContext: RequestContext; memory: Record<string, unknown> }
   onError: (error: unknown) => string
   experimentalTransform: MastraStreamTransform
 }
@@ -28,7 +28,13 @@ vi.mock('@mastra/ai-sdk/ui', () => ({ toAISdkMessages: () => [] }))
 vi.mock('ai', () => ({
   createUIMessageStreamResponse: () => new Response('stream'),
 }))
-vi.mock('../../../mastra', () => ({ mastra: {} }))
+const memory = {
+  getThreadById: vi.fn(),
+  updateThread: vi.fn(),
+}
+vi.mock('../../../mastra', () => ({
+  mastra: { getAgentById: () => ({ getMemory: async () => memory }) },
+}))
 
 import { POST } from './route'
 import { MODEL_KEYS_CONTEXT_KEY } from '../../../mastra/models/resolveModels'
@@ -43,11 +49,21 @@ const storedKey = {
   savedAt: 1,
 }
 
-function chatRequest(): Request {
+function chatRequest(body: Record<string, unknown> = {}): Request {
   return new Request('http://localhost/api/chat', {
     method: 'POST',
-    body: JSON.stringify({ messages: [] }),
+    body: JSON.stringify({ messages: [], threadId: 'mine', ...body }),
   })
+}
+
+function ownedThread(title?: string) {
+  return {
+    id: 'mine',
+    resourceId: 'user_1',
+    title,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  }
 }
 
 function lastStreamOptions(): StreamOptions {
@@ -59,6 +75,11 @@ describe('POST /api/chat', () => {
     authMock.mockReset()
     readModelKeys.mockReset()
     handleChatStream.mockReset()
+    memory.getThreadById.mockReset()
+    memory.updateThread.mockReset()
+    memory.getThreadById.mockImplementation(async ({ threadId }: { threadId: string }) =>
+      threadId === 'mine' ? ownedThread('Existing') : threadId === 'theirs' ? { ...ownedThread('x'), id: 'theirs', resourceId: 'user_2' } : null,
+    )
     authMock.mockResolvedValue({ userId: 'user_1', sessionClaims: {}, getToken: vi.fn() })
     handleChatStream.mockResolvedValue(new ReadableStream())
   })
@@ -112,5 +133,34 @@ describe('POST /api/chat', () => {
     await reader.read()
     const { value } = await reader.read()
     expect(value).toEqual({ type: 'data-model-switch', data: { from: 'Google Gemini', to: 'OpenAI' } })
+  })
+
+  it('answers 404 before streaming for a foreign or missing threadId', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    for (const threadId of ['theirs', 'nope', undefined]) {
+      const res = await POST(chatRequest({ threadId }))
+      expect(res.status).toBe(404)
+    }
+    expect(handleChatStream).not.toHaveBeenCalled()
+  })
+
+  it('sets thread and resource from the owned thread and user, ignoring the body', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    await POST(chatRequest({ resourceId: 'user_2', memory: { thread: 'theirs', resource: 'user_2' } }))
+    const { params } = lastStreamOptions()
+    expect(params.memory).toMatchObject({ thread: 'mine', resource: 'user_1' })
+  })
+
+  it('titles an untitled thread from the first user message', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    memory.getThreadById.mockResolvedValue(ownedThread(''))
+    await POST(chatRequest({ messages: [{ role: 'user', parts: [{ type: 'text', text: '  Find   me a job ' }] }] }))
+    expect(memory.updateThread).toHaveBeenCalledWith({ id: 'mine', title: 'Find me a job' })
+  })
+
+  it('leaves an existing title alone', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    await POST(chatRequest({ messages: [{ role: 'user', parts: [{ type: 'text', text: 'hi' }] }] }))
+    expect(memory.updateThread).not.toHaveBeenCalled()
   })
 })

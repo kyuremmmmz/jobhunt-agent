@@ -11,13 +11,13 @@ import {
 } from '../../../mastra/models/resolveModels'
 import type { StoredModelKey } from '../../../shared/model/modelKey'
 import { guardSignedIn } from '../_lib/guardSignedIn'
+import { guardUserId } from '../_lib/guardUserId'
 import { createModelSwitchTransform } from './_lib/modelSwitch'
+import { getChatMemory, loadOwnedThread, titleFrom } from './_lib/threads'
 import { ModelKeyStoreUnavailable, readModelKeys } from '../_lib/modelKeyStore'
 
 // Registry key from src/mastra/index.ts; used by both the stream and the history load.
 const AGENT_ID = 'assistantAgent'
-const THREAD_ID = 'assistant-thread'
-const RESOURCE_ID = 'jobhunt-chat'
 
 /** The user's saved keys, or the error Response to send back (409 none saved, 503 Clerk down). */
 async function loadModelKeys(userId: string): Promise<StoredModelKey[] | Response> {
@@ -42,6 +42,26 @@ function toClientError(error: unknown): string {
   return code
 }
 
+function notFound(): Response {
+  return NextResponse.json({ error: 'Not found' }, { status: 404 })
+}
+
+type MessagePart = { type?: string; text?: string }
+type ChatMessage = { role?: string; content?: unknown; parts?: MessagePart[] }
+
+/** Text of the first user message (UI parts or plain content), or '' when there is none. */
+function firstUserText(messages: unknown): string {
+  if (!Array.isArray(messages)) return ''
+  const first = (messages as ChatMessage[]).find((message) => message?.role === 'user')
+  if (!first) return ''
+  if (typeof first.content === 'string') return first.content
+  const parts = first.parts ?? []
+  return parts
+    .filter((part) => part.type === 'text' && typeof part.text === 'string')
+    .map((part) => part.text)
+    .join(' ')
+}
+
 export async function POST(req: Request) {
   const session = await guardSignedIn(req)
   if (session instanceof Response) return session
@@ -49,7 +69,15 @@ export async function POST(req: Request) {
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const keys = await loadModelKeys(userId)
   if (keys instanceof Response) return keys
-  const params = await req.json()
+  const { threadId, ...params } = await req.json()
+  // Mastra would silently create an unknown thread, so check ownership before streaming.
+  if (typeof threadId !== 'string') return notFound()
+  const thread = await loadOwnedThread(userId, threadId)
+  if (!thread) return notFound()
+  if (!thread.title?.trim()) {
+    const memory = await getChatMemory()
+    await memory?.updateThread({ id: threadId, title: titleFrom(firstUserText(params.messages)) })
+  }
   // Built server-side and passed after the body spread, so a client-sent requestContext is overwritten.
   // Holds getters, never the token or the keys; tools and agents call them on demand.
   const requestContext = new RequestContext()
@@ -76,8 +104,8 @@ export async function POST(req: Request) {
       requestContext,
       memory: {
         ...params.memory,
-        thread: THREAD_ID,
-        resource: RESOURCE_ID,
+        thread: threadId,
+        resource: userId,
       },
     },
   })
@@ -85,15 +113,19 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const denied = await guardSignedIn(req)
-  if (denied instanceof Response) return denied
-  const memory = await mastra.getAgentById(AGENT_ID).getMemory()
+  const session = await guardUserId(req)
+  if (session instanceof Response) return session
+  const threadId = new URL(req.url).searchParams.get('threadId')
+  if (!threadId) return notFound()
+  const thread = await loadOwnedThread(session.userId, threadId)
+  if (!thread) return notFound()
+  const memory = await getChatMemory()
   let response = null
 
   try {
     response = await memory?.recall({
-      threadId: THREAD_ID,
-      resourceId: RESOURCE_ID,
+      threadId,
+      resourceId: session.userId,
     })
   } catch {
     console.log('No previous messages found.')
