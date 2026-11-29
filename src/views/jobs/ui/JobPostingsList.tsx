@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
+import { describeSentinel } from '../lib/describeSentinel';
 import type { JobsBrowserState } from '../hooks/useJobsBrowser';
 import { JobPostingCard } from './JobPostingCard';
 
@@ -30,20 +31,30 @@ function PostingsPlaceholder() {
 
 function PostingsSentinel({ postings }: JobPostingsListProps) {
   const { status, loadMore, loadedCount } = postings;
+  const view = describeSentinel(status, loadedCount);
+  const isBusy = view.button?.isBusy ?? false;
   const sentinelRef = useInfiniteScroll({
     canLoadMore: status === 'CanLoadMore',
     onLoadMore: loadMore,
   });
 
+  // One button for both states keeps keyboard focus in place while the next page loads.
   return (
     <div ref={sentinelRef} className="flex min-h-11 items-center justify-center text-sm text-ink-secondary">
-      {status === 'CanLoadMore' && (
-        <Button variant="outline" size="lg" onClick={loadMore}>
-          Load more
+      {view.button && (
+        <Button
+          variant="outline"
+          size="lg"
+          aria-disabled={isBusy}
+          onClick={isBusy ? undefined : loadMore}
+        >
+          {view.button.label}
         </Button>
       )}
-      {status === 'LoadingMore' && <p role="status">Loading more…</p>}
-      {status === 'Exhausted' && loadedCount > 0 && <p>That&apos;s everything from the last 30 days.</p>}
+      {view.endText && <p>{view.endText}</p>}
+      <span role="status" className="sr-only">
+        {isBusy ? 'Loading more postings' : ''}
+      </span>
     </div>
   );
 }

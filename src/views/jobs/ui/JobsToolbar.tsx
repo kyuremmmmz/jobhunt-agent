@@ -26,7 +26,16 @@ const SORT_ITEMS = [
   { value: 'company', label: 'Company A–Z' },
 ];
 
-function JobsTabs({ view, counts }: Pick<JobsToolbarProps, 'view' | 'counts'>) {
+type JobsTabsProps = {
+  view: JobsBrowserState['view'];
+  counts: JobsBrowserState['counts'];
+};
+
+type SortSelectProps = {
+  view: JobsBrowserState['view'];
+};
+
+function JobsTabs({ view, counts }: JobsTabsProps) {
   return (
     <div role="tablist" aria-label="Job lists" className="flex gap-6">
       {TABS.map((tab) => {
@@ -52,7 +61,7 @@ function JobsTabs({ view, counts }: Pick<JobsToolbarProps, 'view' | 'counts'>) {
   );
 }
 
-function SortSelect({ view }: Pick<JobsToolbarProps, 'view'>) {
+function SortSelect({ view }: SortSelectProps) {
   return (
     <Select items={SORT_ITEMS} value={view.sort} onValueChange={(value) => value !== null && isSort(value) && view.setSort(value)}>
       <SelectTrigger aria-label="Sort by" className="h-9 border-0 shadow-none">

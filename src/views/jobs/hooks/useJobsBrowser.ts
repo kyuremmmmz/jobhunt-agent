@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useJobPostings } from '@/entities/job';
 import { DEMO_JOBS, DEMO_SAVED_JOB_IDS } from '../config/demoJobs';
 import { filterJobs, type JobsFilters, type JobsSort, type JobsTab } from '../lib/filterJobs';
-import { filterPostings } from '../lib/filterPostings';
+import { filterPostings, type PostingsCriteria } from '../lib/filterPostings';
 import { formatLoadedCount } from '../lib/formatLoadedCount';
 import { initialTab } from '../lib/initialTab';
 
@@ -29,8 +29,14 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
   const visible = filterJobs(jobs, { query, location, filters, tab, sort, savedIds });
   const selected = visible.find((job) => job.id === selectedId) ?? visible[0];
 
+  const postingsCriteria: PostingsCriteria = {
+    query,
+    location,
+    remoteOnly: filters.remoteOnly,
+  };
+
   const postings = {
-    visible: filterPostings(feed.postings, { query, location, remoteOnly: filters.remoteOnly }),
+    visible: filterPostings(feed.postings, postingsCriteria),
     loadedCount: feed.postings.length,
     status: feed.status,
     loadMore: feed.loadMore,

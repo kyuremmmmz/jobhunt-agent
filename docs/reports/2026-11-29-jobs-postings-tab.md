@@ -27,6 +27,8 @@ src/views/jobs/
 ├── lib/formatLoadedCount.ts   new: "25+" / "71"
 ├── lib/initialTab.ts          new: ?match= → Matches, else New postings (+ 4 tests with the count)
 ├── lib/filterJobs.ts          JobsTab gains 'postings'
+├── lib/describeSentinel.ts    new: button / end text per pagination status (+ 4 tests)
+├── model/types.ts             new: SentinelButton, SentinelView
 ├── hooks/useJobsBrowser.ts    postings state, string counts, isDemo per tab
 ├── hooks/useInfiniteScroll.ts new: IntersectionObserver sentinel
 ├── ui/JobPostingCard.tsx      new
@@ -82,7 +84,10 @@ const observer = new IntersectionObserver(
 );
 ```
 
-It fires when the sentinel comes within 400px of the screen. If a filter hides
+It fires when the sentinel comes within 400px of the screen. Under it, one
+**Load more** button stays mounted while the next page loads (label becomes
+"Loading more…", `aria-disabled`), so keyboard and screen-reader focus isn't
+lost. That was the final reviewer's one Important finding. If a filter hides
 most cards, the sentinel stays in view: one page loads, then it stops, and the
 **Load more** button takes over. It never pulls the whole table.
 
@@ -102,7 +107,8 @@ job site from touching this tab.
 
 ## Verified
 
-- `npm test` → 76/76 (16 new)
+- `npm test` → 80/80 (20 new)
+- Final review (fresh reviewer, whole branch): 0 Critical, 1 Important (focus on Load more), fixed test-first
 - `npx tsc --noEmit` → only the old `.next/` errors
 - `npx eslint src/views/jobs src/entities/job` → clean
 - Next dev MCP: `compile_route /jobs` → no issues; `get_errors` → none

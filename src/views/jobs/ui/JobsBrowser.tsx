@@ -10,7 +10,11 @@ type JobsBrowserProps = {
   initialMatchId: string | null;
 };
 
-function MatchesView({ jobs }: { jobs: JobsBrowserState }) {
+type MatchesViewProps = {
+  jobs: JobsBrowserState;
+};
+
+function MatchesView({ jobs }: MatchesViewProps) {
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_480px]">
       {jobs.visible.length === 0 ? (
