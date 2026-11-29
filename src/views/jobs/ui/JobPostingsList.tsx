@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { CardListSkeleton } from '@/shared/ui';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { describeSentinel } from '../lib/describeSentinel';
 import type { JobsBrowserState } from '../hooks/useJobsBrowser';
@@ -9,22 +10,13 @@ type JobPostingsListProps = {
   postings: JobsBrowserState['postings'];
 };
 
-const PLACEHOLDER_COUNT = 3;
 const NOTICE = 'rounded-card border bg-card px-6 py-10 text-center text-sm text-ink-secondary shadow-card';
 
 function PostingsPlaceholder() {
   return (
     <>
       <p role="status" className="sr-only">Loading postings…</p>
-      <ul className="flex flex-col gap-3" aria-hidden>
-        {Array.from({ length: PLACEHOLDER_COUNT }, (_, index) => (
-          <li key={index} className="flex flex-col gap-3 rounded-card border bg-card p-5 shadow-card">
-            <span className="h-4 w-1/2 rounded-lg bg-surface-subtle" />
-            <span className="h-3 w-2/3 rounded-lg bg-surface-subtle" />
-            <span className="h-5 w-1/3 rounded-lg bg-surface-subtle" />
-          </li>
-        ))}
-      </ul>
+      <CardListSkeleton />
     </>
   );
 }
