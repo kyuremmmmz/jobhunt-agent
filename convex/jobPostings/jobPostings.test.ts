@@ -2,7 +2,7 @@
 /// <reference types="vite/client" />
 import { convexTest } from 'convex-test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { internal } from '../_generated/api';
+import { api, internal } from '../_generated/api';
 import schema from '../schema';
 import type { JobPostingDoc, JobPostingInput } from './model';
 
@@ -236,5 +236,82 @@ describe('jobPostings.fetchFromFreehire', () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await allPostings(t)).toHaveLength(0);
+  });
+});
+
+const HOUR_MS = 60 * 60 * 1000;
+const OWNER = { tokenIdentifier: 'owner' };
+
+function firstPage(numItems: number) {
+  return {
+    paginationOpts: {
+      numItems,
+      cursor: null,
+    },
+  };
+}
+
+async function seedPostedHoursAgo(t: TestConvex, hoursAgo: number[]): Promise<void> {
+  await t.run(async (ctx) => {
+    for (const hours of hoursAgo) {
+      await ctx.db.insert('jobPostings', {
+        ...posting({ externalId: `posted-${hours}h` }),
+        postedAt: Date.now() - hours * HOUR_MS,
+        firstSeenAt: Date.now(),
+      });
+    }
+  });
+}
+
+describe('jobPostings.list', () => {
+  it('returns an empty, finished page when signed out', async () => {
+    const t = convexTest(schema, modules);
+    await seedPostedHoursAgo(t, [1, 2]);
+
+    const result = await t.query(api.jobPostings.queries.list, firstPage(25));
+
+    expect(result.page).toEqual([]);
+    expect(result.isDone).toBe(true);
+  });
+
+  it('returns newest first, mapped to the card shape', async () => {
+    const t = convexTest(schema, modules);
+    await seedPostedHoursAgo(t, [2, 1, 3]);
+
+    const result = await t.withIdentity(OWNER).query(api.jobPostings.queries.list, firstPage(25));
+
+    expect(result.page).toHaveLength(3);
+    const ages = result.page.map((card) => card.postedAt);
+    expect(ages).toEqual([...ages].sort((a, b) => b - a));
+    expect(Object.keys(result.page[0]).sort()).toEqual([
+      'applyUrl',
+      'company',
+      'id',
+      'location',
+      'postedAt',
+      'skills',
+      'title',
+      'workMode',
+    ]);
+  });
+
+  it('continues from the cursor with no overlap', async () => {
+    const t = convexTest(schema, modules);
+    await seedPostedHoursAgo(t, [1, 2, 3]);
+    const asOwner = t.withIdentity(OWNER);
+
+    const first = await asOwner.query(api.jobPostings.queries.list, firstPage(2));
+    const second = await asOwner.query(api.jobPostings.queries.list, {
+      paginationOpts: {
+        numItems: 2,
+        cursor: first.continueCursor,
+      },
+    });
+
+    expect(first.page).toHaveLength(2);
+    expect(first.isDone).toBe(false);
+    expect(second.page).toHaveLength(1);
+    const ids = [...first.page, ...second.page].map((card) => card.id);
+    expect(new Set(ids).size).toBe(3);
   });
 });

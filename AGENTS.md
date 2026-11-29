@@ -118,6 +118,9 @@ own memory/trace storage is configured in `src/mastra/` and is separate.)
 7. **Keep Next.js thin.** Use the generated `api` references from the frontend. Call Convex directly when a Convex function already provides the operation. Add a Next.js route handler or server action when it owns a distinct responsibility, such as handling a Next.js-specific server flow.
 
 8. **Public functions are thin and return a `Result`.** Handler body: `getOwner` → `err('UNAUTHENTICATED')` if null → reads/writes → mapper → `ok(...)`. Declare `args` and `returns: resultOf(validator)`. Model files contain no functions; helpers never read auth; `toSomething` mappers shape output; no raw `Doc<>`/`Id<>`/`Infer<>` outside a model file's alias declarations. Queries never read the wall clock — pass `now` as an argument.
+   Exception: a paginated query (read by `usePaginatedQuery`) returns the raw
+   `paginationResultValidator(item)` shape, because the hook requires it. Signed-out
+   callers get an empty, finished page; the client skips the query until signed in.
 
 #### Client and server access
 
