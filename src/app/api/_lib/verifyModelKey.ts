@@ -3,30 +3,47 @@ import { MODEL_PROVIDERS } from '../../../shared/config/modelProviders'
 import type { ModelProvider } from '../../../shared/model/modelKey'
 
 const AUTH_REJECTED_STATUSES = [401, 403]
+const BAD_REQUEST_STATUS = 400
+const GOOGLE_INVALID_KEY_REASON = 'API_KEY_INVALID'
 const MAX_CAUSE_DEPTH = 5
 
-function statusOf(error: unknown): number | undefined {
-  if (typeof error !== 'object' || error === null) return undefined
-  const { statusCode, status } = error as {
-    statusCode?: unknown
-    status?: unknown
-  }
-  if (typeof statusCode === 'number') return statusCode
-  if (typeof status === 'number') return status
+type ErrorLike = {
+  statusCode?: unknown
+  status?: unknown
+  responseBody?: unknown
+  message?: unknown
+  cause?: unknown
+  lastError?: unknown
+}
+
+function statusOf(error: ErrorLike): number | undefined {
+  if (typeof error.statusCode === 'number') return error.statusCode
+  if (typeof error.status === 'number') return error.status
   return undefined
 }
 
-/** Walks error -> cause / lastError looking for a provider HTTP status. */
-function findStatus(error: unknown): number | undefined {
+function mentionsInvalidKey(error: ErrorLike): boolean {
+  const { responseBody, message } = error
+  return [responseBody, message].some(
+    (text) => typeof text === 'string' && text.includes(GOOGLE_INVALID_KEY_REASON),
+  )
+}
+
+/** Walks error -> cause / lastError and reports whether the provider rejected the key. */
+function isKeyRejection(error: unknown): boolean {
   let current: unknown = error
+  let status: number | undefined
+  let invalidKeyReason = false
   for (let depth = 0; depth < MAX_CAUSE_DEPTH; depth += 1) {
-    const status = statusOf(current)
-    if (status !== undefined) return status
-    if (typeof current !== 'object' || current === null) return undefined
-    const { cause, lastError } = current as { cause?: unknown; lastError?: unknown }
-    current = cause ?? lastError
+    if (typeof current !== 'object' || current === null) break
+    const node = current as ErrorLike
+    status ??= statusOf(node)
+    invalidKeyReason ||= mentionsInvalidKey(node)
+    current = node.cause ?? node.lastError
   }
-  return undefined
+  if (status !== undefined && AUTH_REJECTED_STATUSES.includes(status)) return true
+  // Google answers a bad key with 400 + API_KEY_INVALID instead of 401/403.
+  return status === BAD_REQUEST_STATUS && invalidKeyReason
 }
 
 /**
@@ -45,14 +62,11 @@ export async function verifyModelKey(
   })
   try {
     await agent.generate('ping', {
-      modelSettings: { maxOutputTokens: 1, maxRetries: 0 },
+      modelSettings: { maxOutputTokens: 16, maxRetries: 0 },
     })
     return true
   } catch (error) {
-    const status = findStatus(error)
-    if (status !== undefined && AUTH_REJECTED_STATUSES.includes(status)) {
-      return false
-    }
+    if (isKeyRejection(error)) return false
     throw error
   }
 }
