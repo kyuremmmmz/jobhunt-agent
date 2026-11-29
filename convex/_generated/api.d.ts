@@ -10,6 +10,7 @@
 
 import type * as applications_mappers from "../applications/mappers.js";
 import type * as applications_model from "../applications/model.js";
+import type * as applications_mutations from "../applications/mutations.js";
 import type * as applications_queries from "../applications/queries.js";
 import type * as crons from "../crons.js";
 import type * as dashboard_mappers from "../dashboard/mappers.js";
@@ -31,6 +32,10 @@ import type * as jobPostings_queries from "../jobPostings/queries.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_result from "../lib/result.js";
 import type * as lib_validators from "../lib/validators.js";
+import type * as settings_mappers from "../settings/mappers.js";
+import type * as settings_model from "../settings/model.js";
+import type * as settings_mutations from "../settings/mutations.js";
+import type * as settings_queries from "../settings/queries.js";
 
 import type {
   ApiFromModules,
@@ -41,6 +46,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   "applications/mappers": typeof applications_mappers;
   "applications/model": typeof applications_model;
+  "applications/mutations": typeof applications_mutations;
   "applications/queries": typeof applications_queries;
   crons: typeof crons;
   "dashboard/mappers": typeof dashboard_mappers;
@@ -62,6 +68,10 @@ declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
   "lib/result": typeof lib_result;
   "lib/validators": typeof lib_validators;
+  "settings/mappers": typeof settings_mappers;
+  "settings/model": typeof settings_model;
+  "settings/mutations": typeof settings_mutations;
+  "settings/queries": typeof settings_queries;
 }>;
 
 /**

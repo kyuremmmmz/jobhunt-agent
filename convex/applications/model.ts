@@ -50,6 +50,8 @@ export const applicationDetail = applicationSummary.extend({
 });
 
 export type ApplicationDetail = Infer<typeof applicationDetail>;
+export type ApplicationStage = Infer<typeof applicationStage>;
+export type CreateApplicationArgs = Infer<typeof createApplicationArgs>;
 
 export const createApplicationArgs = applicationSummary.omit('id');
 export const setApplicationStageArgs = v.object({ applicationId: v.id('applications'), stage: applicationStage });

@@ -4,6 +4,7 @@ import { zodToConvexFields } from 'convex-helpers/server/zod4';
 import { jobMatchSchema } from '../src/shared/schemas/job-match';
 import { applicationDetail, timelineEvent } from './applications/model';
 import { jobPostingInput } from './jobPostings/model';
+import { settingsInput, storedResume } from './settings/model';
 
 // Import direction: schema -> model -> lib.
 
@@ -32,6 +33,12 @@ export default defineSchema({
   jobPostings: defineTable(jobPostingInput.extend({ firstSeenAt: v.number() }))
     .index('by_source_and_externalId', ['source', 'externalId'])
     .index('by_postedAt', ['postedAt']),
+
+  // One row per owner.
+  settings: defineTable(settingsInput.extend({
+    ownerTokenIdentifier,
+    resume: v.union(storedResume, v.null()),
+  })).index('by_ownerTokenIdentifier', ['ownerTokenIdentifier']),
 
   applicationTimelineEvents: defineTable(timelineEvent.omit('id').extend({
     applicationId: v.id('applications'),

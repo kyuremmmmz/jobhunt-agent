@@ -1,15 +1,21 @@
+import { STAGE_LABELS } from '@/shared/config/applicationStages';
 import type { ApplicationStage } from '../model/types';
 
 export type StageTone = 'neutral' | 'info' | 'success' | 'warning';
 
-const STAGE_META: Record<ApplicationStage, { label: string; progress: number; tone: StageTone }> = {
-  SAVED: { label: 'Saved', progress: 10, tone: 'neutral' },
-  PREPARING: { label: 'Preparing', progress: 25, tone: 'warning' },
-  APPLIED: { label: 'Applied', progress: 40, tone: 'info' },
-  SCREENING: { label: 'Screening', progress: 55, tone: 'info' },
-  INTERVIEWING: { label: 'Interviewing', progress: 75, tone: 'success' },
-  OFFER: { label: 'Offer', progress: 100, tone: 'success' },
-  CLOSED: { label: 'Closed', progress: 100, tone: 'neutral' },
+type StageMeta = {
+  progress: number;
+  tone: StageTone;
+};
+
+const STAGE_META: Record<ApplicationStage, StageMeta> = {
+  SAVED: { progress: 10, tone: 'neutral' },
+  PREPARING: { progress: 25, tone: 'warning' },
+  APPLIED: { progress: 40, tone: 'info' },
+  SCREENING: { progress: 55, tone: 'info' },
+  INTERVIEWING: { progress: 75, tone: 'success' },
+  OFFER: { progress: 100, tone: 'success' },
+  CLOSED: { progress: 100, tone: 'neutral' },
 };
 
 /** Pipeline order, for pickers and filters. */
@@ -28,7 +34,7 @@ export function isApplicationStage(value: string): value is ApplicationStage {
 }
 
 export function stageLabel(stage: ApplicationStage) {
-  return STAGE_META[stage].label;
+  return STAGE_LABELS[stage];
 }
 
 export function stageProgress(stage: ApplicationStage) {

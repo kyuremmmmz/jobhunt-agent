@@ -155,3 +155,41 @@ describe('jobMatches.list', () => {
     });
   });
 });
+
+describe('jobMatches.setSaved', () => {
+  it('rejects signed-out callers', async () => {
+    const t = convexTest(schema, modules);
+    const id = dataOf(await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.mutations.save, { match: match() }));
+
+    const result = await t.mutation(api.jobMatches.mutations.setSaved, { jobMatchId: id, saved: true });
+
+    expect(result).toEqual({ ok: false, error: 'UNAUTHENTICATED' });
+  });
+
+  it("saves and unsaves the owner's match", async () => {
+    const t = convexTest(schema, modules);
+    const owner = t.withIdentity({ tokenIdentifier: 'owner' });
+    const id = dataOf(await owner.mutation(api.jobMatches.mutations.save, { match: match() }));
+
+    await owner.mutation(api.jobMatches.mutations.setSaved, { jobMatchId: id, saved: true });
+    const afterSave = await t.run((ctx) => ctx.db.get(id));
+    await owner.mutation(api.jobMatches.mutations.setSaved, { jobMatchId: id, saved: false });
+    const afterUnsave = await t.run((ctx) => ctx.db.get(id));
+
+    expect(afterSave?.saved).toBe(true);
+    expect(afterUnsave?.saved).toBe(false);
+  });
+
+  it("refuses another owner's match as not found", async () => {
+    const t = convexTest(schema, modules);
+    const id = dataOf(await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.mutations.save, { match: match() }));
+
+    const result = await t
+      .withIdentity({ tokenIdentifier: 'intruder' })
+      .mutation(api.jobMatches.mutations.setSaved, { jobMatchId: id, saved: true });
+    const row = await t.run((ctx) => ctx.db.get(id));
+
+    expect(result).toEqual({ ok: false, error: 'NOT_FOUND' });
+    expect(row?.saved).toBe(false);
+  });
+});

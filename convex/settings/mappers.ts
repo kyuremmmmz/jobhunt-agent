@@ -1,0 +1,20 @@
+import type { SettingsDoc, SettingsView } from './model';
+
+export function toSettingsView(doc: SettingsDoc): SettingsView {
+  return {
+    fullName: doc.fullName,
+    headline: doc.headline,
+    location: doc.location,
+    targetRoles: doc.targetRoles,
+    preferredLocations: doc.preferredLocations,
+    arrangements: doc.arrangements,
+    minSalary: doc.minSalary,
+    notifications: doc.notifications,
+    resume: doc.resume
+      ? {
+          fileName: doc.resume.fileName,
+          updatedAt: doc.resume.updatedAt,
+        }
+      : null,
+  };
+}
