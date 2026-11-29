@@ -11,10 +11,12 @@ const data: DashboardData = {
     interviews: 0,
     savedJobs: 0,
     savedJobsExpiring: 0,
+    newPostingsToday: 0,
   },
   topMatches: [],
   interviews: [],
   applications: [],
+  latestPostings: [],
 };
 
 const authed = { isLoading: false, isAuthenticated: true };

@@ -1,6 +1,7 @@
 import { toApplicationSummary, toInterview } from '../applications/mappers';
 import type { ApplicationDoc } from '../applications/model';
 import { toJobMatchSummary } from '../jobMatches/mappers';
+import { toJobPostingCard } from '../jobPostings/mappers';
 import type { DashboardData, DashboardInput, DashboardStats, DashboardStatsInput, Interview } from './model';
 
 const DAY_MS = 86_400_000;
@@ -22,7 +23,7 @@ export function toActiveApplications(applications: ApplicationDoc[]) {
     .map(toApplicationSummary);
 }
 
-export function toDashboardStats({ matches, applications, interviews, now }: DashboardStatsInput): DashboardStats {
+export function toDashboardStats({ matches, applications, interviews, postingsToday, now }: DashboardStatsInput): DashboardStats {
   return {
     matchesToReview: matches.filter((m) => m.reviewedAt === null).length,
     newMatchesToday: matches.filter((m) => m._creationTime >= now - DAY_MS).length,
@@ -33,15 +34,18 @@ export function toDashboardStats({ matches, applications, interviews, now }: Das
     savedJobsExpiring: matches.filter(
       (m) => m.saved && m.expiresAt !== null && m.expiresAt >= now && m.expiresAt <= now + EXPIRING_DAYS * DAY_MS,
     ).length,
+    newPostingsToday: postingsToday,
   };
 }
 
-export function toDashboard({ matches, applications, now }: DashboardInput): DashboardData {
+export function toDashboard(input: DashboardInput): DashboardData {
+  const { matches, applications, latestPostings, now } = input;
   const interviews = toUpcomingInterviews(applications, now);
   return {
-    stats: toDashboardStats({ matches, applications, interviews, now }),
+    stats: toDashboardStats({ ...input, interviews }),
     topMatches: matches.slice(0, TOP_MATCHES).map(toJobMatchSummary),
     interviews,
     applications: toActiveApplications(applications),
+    latestPostings: latestPostings.map(toJobPostingCard),
   };
 }

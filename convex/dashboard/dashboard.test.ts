@@ -7,6 +7,7 @@ import type { Doc } from '../_generated/dataModel';
 
 const modules = import.meta.glob('/convex/**/*.*s');
 const DAY = 86_400_000;
+const HOUR = 3_600_000;
 const NOW = Date.UTC(2026, 5, 15, 12);
 
 type MatchSeed = { owner?: string; score?: number; company?: string | null; reviewedAt?: number | null; saved?: boolean; expiresAt?: number | null };
@@ -63,6 +64,27 @@ function appRow(o: AppSeed = {}): Omit<Doc<'applications'>, '_id' | '_creationTi
   };
 }
 
+async function seedPostings(t: ReturnType<typeof convexTest>, hoursAgo: number[]): Promise<void> {
+  await t.run(async (ctx) => {
+    for (const hours of hoursAgo) {
+      await ctx.db.insert('jobPostings', {
+        source: 'freehire',
+        externalId: `posting-${hours}h`,
+        title: `Posted ${hours}h ago`,
+        company: 'Acme',
+        location: null,
+        countries: [],
+        workMode: null,
+        employmentType: null,
+        skills: [],
+        applyUrl: 'https://example.com/job',
+        postedAt: NOW - hours * HOUR,
+        firstSeenAt: NOW,
+      });
+    }
+  });
+}
+
 afterEach(() => vi.useRealTimers());
 
 async function dashboardFor(t: ReturnType<typeof convexTest>) {
@@ -81,10 +103,20 @@ describe('dashboard.get', () => {
     const t = convexTest(schema, modules);
     const res = await dashboardFor(t);
     expect(res).toEqual({
-      stats: { matchesToReview: 0, newMatchesToday: 0, applications: 0, activeApplications: 0, interviews: 0, savedJobs: 0, savedJobsExpiring: 0 },
+      stats: {
+        matchesToReview: 0,
+        newMatchesToday: 0,
+        applications: 0,
+        activeApplications: 0,
+        interviews: 0,
+        savedJobs: 0,
+        savedJobsExpiring: 0,
+        newPostingsToday: 0,
+      },
       topMatches: [],
       interviews: [],
       applications: [],
+      latestPostings: [],
     });
   });
 
@@ -95,7 +127,16 @@ describe('dashboard.get', () => {
       await ctx.db.insert('applications', appRow({ owner: 'other' }));
     });
     const res = await dashboardFor(t);
-    expect(res.stats).toEqual({ matchesToReview: 0, newMatchesToday: 0, applications: 0, activeApplications: 0, interviews: 0, savedJobs: 0, savedJobsExpiring: 0 });
+    expect(res.stats).toEqual({
+      matchesToReview: 0,
+      newMatchesToday: 0,
+      applications: 0,
+      activeApplications: 0,
+      interviews: 0,
+      savedJobs: 0,
+      savedJobsExpiring: 0,
+      newPostingsToday: 0,
+    });
     expect(res.topMatches).toEqual([]);
     expect(res.applications).toEqual([]);
   });
@@ -161,5 +202,39 @@ describe('dashboard.get', () => {
     expect(res.stats.applications).toBe(5);
     expect(res.stats.activeApplications).toBe(3);
     expect(res.applications.map((a) => a.stage)).toEqual(['OFFER', 'APPLIED', 'PREPARING', 'SAVED']);
+  });
+
+  it('counts postings posted in the last 24 hours', async () => {
+    const t = convexTest(schema, modules);
+    await seedPostings(t, [1, 23, 25]);
+
+    const res = await dashboardFor(t);
+
+    expect(res.stats.newPostingsToday).toBe(2);
+  });
+
+  it('returns the 5 newest postings as cards, newest first', async () => {
+    const t = convexTest(schema, modules);
+    await seedPostings(t, [6, 1, 5, 2, 4, 3]);
+
+    const res = await dashboardFor(t);
+
+    expect(res.latestPostings.map((posting) => posting.title)).toEqual([
+      'Posted 1h ago',
+      'Posted 2h ago',
+      'Posted 3h ago',
+      'Posted 4h ago',
+      'Posted 5h ago',
+    ]);
+    expect(Object.keys(res.latestPostings[0]).sort()).toEqual([
+      'applyUrl',
+      'company',
+      'id',
+      'location',
+      'postedAt',
+      'skills',
+      'title',
+      'workMode',
+    ]);
   });
 });
