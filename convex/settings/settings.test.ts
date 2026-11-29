@@ -177,3 +177,57 @@ describe('settings.removeResume', () => {
     expect(result).toEqual({ ok: false, error: 'UNAUTHENTICATED' });
   });
 });
+
+describe('settings.resumeFileUrl', () => {
+  it('gives the owner a download URL, name and type', async () => {
+    const t = createTest();
+    const owner = t.withIdentity(OWNER);
+    const storageId = await storeFile(t, PDF);
+    await owner.mutation(api.settings.mutations.setResume, { storageId, fileName: 'resume.pdf' });
+
+    const result = await owner.query(api.settings.queries.resumeFileUrl, {});
+
+    if (!result.ok) throw new Error(result.error);
+    expect(result.data.fileName).toBe('resume.pdf');
+    expect(result.data.contentType).toBe(PDF);
+    expect(result.data.url).toMatch(/^https?:\/\//);
+  });
+
+  it('is NOT_FOUND for a user with no resume, even when another user has one', async () => {
+    const t = createTest();
+    const storageId = await storeFile(t, PDF);
+    await t.withIdentity(OWNER).mutation(api.settings.mutations.setResume, { storageId, fileName: 'resume.pdf' });
+
+    const result = await t.withIdentity({ tokenIdentifier: 'other' }).query(api.settings.queries.resumeFileUrl, {});
+
+    expect(result).toEqual({ ok: false, error: 'NOT_FOUND' });
+  });
+
+  it('is NOT_FOUND when the owner has no resume', async () => {
+    const t = createTest();
+
+    const result = await t.withIdentity(OWNER).query(api.settings.queries.resumeFileUrl, {});
+
+    expect(result).toEqual({ ok: false, error: 'NOT_FOUND' });
+  });
+
+  it('is NOT_FOUND when the stored file is gone', async () => {
+    const t = createTest();
+    const owner = t.withIdentity(OWNER);
+    const storageId = await storeFile(t, PDF);
+    await owner.mutation(api.settings.mutations.setResume, { storageId, fileName: 'resume.pdf' });
+    await t.run((ctx) => ctx.storage.delete(storageId));
+
+    const result = await owner.query(api.settings.queries.resumeFileUrl, {});
+
+    expect(result).toEqual({ ok: false, error: 'NOT_FOUND' });
+  });
+
+  it('rejects signed-out callers', async () => {
+    const t = createTest();
+
+    const result = await t.query(api.settings.queries.resumeFileUrl, {});
+
+    expect(result).toEqual({ ok: false, error: 'UNAUTHENTICATED' });
+  });
+});
