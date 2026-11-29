@@ -1,19 +1,26 @@
 import { useState } from 'react';
+import { useJobPostings } from '@/entities/job';
 import { DEMO_JOBS, DEMO_SAVED_JOB_IDS } from '../config/demoJobs';
 import { filterJobs, type JobsFilters, type JobsSort, type JobsTab } from '../lib/filterJobs';
+import { filterPostings } from '../lib/filterPostings';
+import { formatLoadedCount } from '../lib/formatLoadedCount';
+import { initialTab } from '../lib/initialTab';
 
 type UseJobsBrowserOptions = {
   initialQuery: string;
   initialMatchId: string | null;
 };
 
+type JobsCounts = Record<JobsTab, string>;
+
 // Backend handoff point: DEMO_JOBS and the saved set become Convex queries/mutations.
 export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserOptions) {
   const jobs = DEMO_JOBS;
+  const feed = useJobPostings();
   const [query, setQuery] = useState(initialQuery);
   const [location, setLocation] = useState('');
   const [filters, setFilters] = useState<JobsFilters>({ eligibleOnly: false, remoteOnly: false });
-  const [tab, setTab] = useState<JobsTab>('all');
+  const [tab, setTab] = useState<JobsTab>(() => initialTab(initialMatchId));
   const [sort, setSort] = useState<JobsSort>('match');
   const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(() => new Set(DEMO_SAVED_JOB_IDS));
   const [selectedId, setSelectedId] = useState(initialMatchId);
@@ -21,6 +28,19 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
 
   const visible = filterJobs(jobs, { query, location, filters, tab, sort, savedIds });
   const selected = visible.find((job) => job.id === selectedId) ?? visible[0];
+
+  const postings = {
+    visible: filterPostings(feed.postings, { query, location, remoteOnly: filters.remoteOnly }),
+    loadedCount: feed.postings.length,
+    status: feed.status,
+    loadMore: feed.loadMore,
+  };
+
+  const counts: JobsCounts = {
+    postings: formatLoadedCount(feed.postings.length, feed.status === 'Exhausted'),
+    all: String(jobs.length),
+    saved: String(savedIds.size),
+  };
 
   function toggleSaved(id: string) {
     setSavedIds((previous) => {
@@ -37,11 +57,12 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
   }
 
   return {
-    isDemo: true,
+    isDemo: tab !== 'postings',
     visible,
     selected,
     expandedId,
-    counts: { all: jobs.length, saved: savedIds.size },
+    postings,
+    counts,
     search: { query, setQuery, location, setLocation, filters, setFilters },
     view: { tab, setTab, sort, setSort },
     isSaved: (id: string) => savedIds.has(id),
