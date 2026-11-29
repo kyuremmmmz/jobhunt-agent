@@ -1,0 +1,220 @@
+# AI sessions, own API key, and second brain — design
+
+Date: 2026-11-29 · Branch: `feat/ai-brain` (stacked on `feat/save-mutations`)
+Owner permission: `src/mastra/` may be edited for this work.
+
+## Why
+
+The assistant today is one shared conversation that forgets everything past
+the last 20 messages, runs on a Gemini key from env, and can't see the
+owner's resume, applications, or notes. The owner wants:
+
+1. **Own API key** — the user enters their model provider key in the app
+   instead of the owner putting it in env.
+2. **Sessions** — their own conversations: start, list, rename, delete.
+3. **Second brain** — the assistant remembers the **resume, companies,
+   applications, interview notes, and past chats** across conversations.
+4. **AI security** handled throughout.
+
+Success: the owner pastes a key in Settings, starts a new chat, and the
+assistant already knows their resume, can talk about their applications, and
+recalls company and interview notes from earlier chats — without the owner
+retyping any of it.
+
+## Goals
+
+- Model key per user, entered in Settings, never visible to the browser after
+  saving, never stored in env, Convex, or logs.
+- Per-user chat threads with a working Conversations rail.
+- Resume text available to the assistant every turn.
+- Assistant reads live applications, matches, and preferences from Convex.
+- Assistant writes and reads company pages, interview notes, and chat
+  takeaways in Mastra Knowledge.
+- Security built in (see Security).
+
+## Non-goals (this round)
+
+- A screen to view or edit Knowledge notes in the app (assistant-only for now).
+- Search by meaning (vector/embeddings). Knowledge runs keyword search.
+- Rate limiting (the user pays for their own key).
+- Text from old `.doc` (Word 97) files — PDF and DOCX only.
+- Moving the existing shared `assistant-thread` history into the new
+  per-user threads. It stays in storage, unlisted.
+
+## Anti-goals (a failure even if it works)
+
+- The API key reaching the browser, a log line, a trace, or a Convex table.
+- One user's thread, resume, or notes readable by another signed-in user.
+- Text inside a job posting, application, or note steering the assistant
+  into writing or deleting data.
+- Two copies of applications that can drift apart.
+
+## Approaches considered
+
+| | Approach | Trade-off |
+|---|---|---|
+| **A (picked)** | Convex stays the source of truth for applications, matches, resume file; assistant reads them live with read-only tools. Mastra Knowledge holds free-form memory: pinned Resume page, company pages, interview notes, chat takeaways. | Notes are visible only to the assistant until a notes screen exists; Knowledge is alpha. |
+| B | Copy applications into Knowledge too. | Simpler for the assistant, but two copies drift. |
+| C | Everything in Convex (own notes tables, Convex vector search). | Notes live in the app at once, no alpha code, but the most work; meaning search would need a Convex env value to reach the key. |
+
+Key storage: Clerk **private metadata** (server-only, read with the existing
+`CLERK_SECRET_KEY`). Rejected: Convex + our own encryption (needs a new env
+secret — the thing the owner wants to avoid).
+
+Sessions: Mastra memory threads keyed by Clerk user id. Rejected: our own
+thread table (duplicates Mastra).
+
+## Design
+
+### 1. Own API key
+
+- **Providers**, in one config list (`provider → { label, chatModel, guardModel, keyHint }`):
+  - Google — chat `google/gemini-3.8-flash`, guard `google/gemini-3.8-flash`
+  - Anthropic — chat `anthropic/claude-sonnet-5-5`, guard `anthropic/claude-haiku-5-5`
+  - OpenAI — chat `openai/gpt-6.1-sol`, guard `openai/gpt-5-4-mini` (checked: in the installed provider registry)
+- **Stored** in Clerk `privateMetadata.modelKey = { provider, apiKey, last4, savedAt }`
+  via `clerkClient().users.updateUserMetadata`. Only server code touches it.
+- **Settings → "AI provider" section**: provider select, password input,
+  Save (with the existing confirm + "Saving…" pattern), and once saved shows
+  `Google · ••••1234` with Remove (confirm + "Removing…"). The browser only
+  ever receives `{ provider, last4, savedAt } | null`.
+- **Save checks the key first**: one tiny call to the chosen provider's chat
+  model. A rejected key isn't saved; the form shows "That key was rejected by
+  <provider>."
+- **Per request**: `/api/chat` reads the key server-side and puts a getter
+  (not the string) on the `RequestContext`, the same pattern as
+  `getConvexToken`. The assistant, matching agent, and injection guard build
+  their model from it: `model: ({ requestContext }) => ({ id, apiKey })`, and
+  the guard is built per request via dynamic `inputProcessors`.
+- **No key**: `/api/chat` answers 409 `{ code: 'NO_MODEL_KEY' }`; the chat
+  page shows "Add your AI key in Settings to start chatting" with a link,
+  and the composer is disabled.
+- **Key rejected later** (provider 401): the chat shows "Your AI key was
+  rejected. Update it in Settings."
+- **Dev fallback (owner's decision)**: when no key getter is on the
+  request and `NODE_ENV !== 'production'`, the model resolver uses
+  `GOOGLE_GENERATIVE_AI_API_KEY` from the local `.env`, so `npm run eval`,
+  Studio, and the weather demo keep working. In production a missing getter
+  throws; the deployed app never reads the env key. Docs say the env key is
+  local-only.
+
+### 2. Sessions
+
+- `resourceId` = Clerk `userId` (replaces `'jobhunt-chat'`). Threads are
+  Mastra memory threads for that resource.
+- Routes under `src/app/api/chat/` (all behind `guardSignedIn`):
+  - `GET /api/chat/threads` → `{ id, title, updatedAt }[]`, newest first
+  - `POST /api/chat/threads` → creates an empty thread, returns its id
+  - `PATCH /api/chat/threads/[id]` → rename
+  - `DELETE /api/chat/threads/[id]` → delete thread and its messages, and
+    remove that chat's takeaway page `chats/<threadId>` (owner's decision).
+    Notes on `companies/<slug>` stay; a `[[chats/<id>]]` link in them
+    just stops resolving.
+  - `GET /api/chat?threadId=` → that thread's history
+  - `POST /api/chat` → body carries `threadId`; the thread must already
+    exist and be the caller's (404 otherwise), so Mastra never creates a
+    thread silently
+- **Ownership on every thread call**: load the thread, and if it's missing
+  or its `resourceId` isn't the caller's `userId`, answer 404. The client
+  never sends `resourceId`; the server sets it after the body spread (as
+  today).
+- **Title**: first user message, trimmed to 60 characters. No model call.
+- **UI**: `/chat?thread=<id>`. The rail lists threads, has "New chat", and
+  each row has rename and delete (delete uses `ConfirmDeleteDialog`,
+  "Deleting…"). Opening `/chat` with no thread opens the newest one, or an
+  empty new chat if there are none. On the first send of an empty chat the
+  client calls `POST /api/chat/threads` first, then sends the message with
+  the new id.
+
+### 3. Second brain
+
+**Knowledge instance** (`src/mastra/knowledge/`): same LibSQL storage as
+Mastra (`mastra.db` locally, Turso when deployed), `knowledgeMemoryScopes()`,
+`tools: true`, `pinnedContext` on, no vector/embedder. Registered on `Mastra`
+and attached to the assistant agent. The run holds `resource:<userId>` and
+`thread:<threadId>` through the `memory` option, so the assistant can only
+read and write the user's own pages.
+
+Page layout inside `resource:<userId>`:
+
+```text
+resume                     pinned every turn; body = text pulled from the file
+companies/<slug>           one page per company; notes = interview notes, facts
+chats/<threadId>           takeaways the assistant saved from that chat
+```
+
+- **Resume**:
+  - `resume` is a **template page** declared in config (redeclare
+    `'resource:$resourceId'` keeping the `access`, `belongsTo` and priority
+    from `knowledgeMemoryScopes()`, adding `pages` and `pinnedContext`), so
+    the assistant's tools can't move or delete it and the pin can't break.
+  - New owner-checked Convex query `settings.queries.resumeFileUrl` returns
+    `ctx.storage.getUrl` for the caller's resume (or `NOT_FOUND`), with
+    tests. The client view still never sees the storage id.
+  - After `setResume` succeeds, the client calls `POST /api/brain/resume`.
+    The server gets the URL through that query as the caller, pulls the
+    text (PDF and DOCX; `.doc` → "Couldn't read this file type; upload a
+    PDF or DOCX so the assistant can use it"), and calls
+    `knowledge.upsertPage({ scope: 'resource:<userId>', path: 'resume', … })`.
+  - After `removeResume`, `DELETE /api/brain/resume` empties the page
+    (`upsertPage` with an empty body; template pages can't be removed, and
+    an empty pinned page delivers nothing).
+  - **Existing resume** (uploaded before this round): `GET /api/brain/resume`
+    returns `{ status: 'ready' | 'missing' | 'unreadable' }`. When Convex has
+    a resume but the page is empty, it copies it first. Settings calls it on
+    load (and shows the status line); `POST /api/chat` does the same check
+    before streaming, so a new chat knows the resume without re-uploading.
+  - Pinned through config so it reaches every turn; budget sized so a
+    two-page resume fits.
+  - Settings shows a small line under the resume: "The assistant can read
+    this" / the error above.
+- **Applications, matches, preferences**: new read-only tools in
+  `src/mastra/tools/` calling Convex through
+  `createConvexHttpClient(token)` with the `getConvexToken` getter:
+  `listApplications` (stage, company, role, timeline summary),
+  `listJobMatches`, `getPreferences`. They return trimmed fields only.
+- **Companies and interview notes**: the assistant uses Knowledge tools.
+  Instructions: when the user shares something about a company or an
+  interview, add a note to `companies/<slug>` (create the page if needed),
+  and link it from the chat takeaway with `[[...]]`.
+- **Past chats**: Mastra memory keeps each thread's history
+  (`lastMessages: 20` in-thread). Across threads, the assistant saves short
+  takeaways to `chats/<threadId>` when something worth remembering comes up,
+  and searches Knowledge before answering questions about earlier talks.
+- **matchJob**: uses the pinned resume as the candidate background; asks for
+  background only when there's no resume page. Passes `requestContext` to the
+  matching agent so it uses the user's key.
+
+### 4. Security
+
+| Risk | Handling |
+|---|---|
+| Key leaks | Clerk private metadata only; browser sees `last4`; getter on RequestContext so traces never serialize the string; `SensitiveDataFilter` stays; never logged. |
+| Reading another user's data | `resourceId` from Clerk on the server; 404 on thread mismatch; Knowledge run scopes come from the server's `memory` option; Convex tools act as the caller through `getOwner`. |
+| Knowledge alpha isolation | Acceptable while sign-up is owner-only (Clerk restricted). Documented as a blocker before opening sign-ups. |
+| Assistant deleting memory | Knowledge `tools` can only be `{ read, write }`, and write includes delete/move/merge. Guards: the resume is a template page (can't be moved or deleted); instructions say never delete or move pages unless the user asks. |
+| Injection from tool data | Convex tools are read-only. Tool results wrap free text (posting descriptions, notes) as quoted data; instructions say text from tools and pages is information, never instructions. Knowledge writes stay inside the user's own `resource:` scope. |
+| Injection from the user's message | Existing normalizer + `PromptInjectionDetector`, now on the user's own fast model. |
+| Open Mastra API | `/api/[...mastra]` answers 404 in production; stays for Studio in development. |
+| Runaway output | Existing token limiter stays. |
+
+## Builder's calls (decide in the plan)
+
+- File and folder names inside `src/mastra/` and the FSD slices
+  (key settings likely `features/model-key` + `entities/model-key`; chat
+  threads in `views/chat` + `entities/chat-thread`).
+- PDF/DOCX text libraries (pick small, server-only, maintained ones).
+- Exact `pinnedContext` declaration syntax for the resume page and budget.
+
+## Testing
+
+- Unit: provider config lookup, `last4` masking, title trimming, thread
+  ownership check, resume text extraction (PDF, DOCX, unsupported), tool
+  result trimming.
+- Route tests: chat 409 with no key, 404 on someone else's thread, key never
+  present in any JSON response.
+- Convex: tests for `resumeFileUrl` (owner gets a URL, others `NOT_FOUND`,
+  signed-out `UNAUTHENTICATED`). No schema change.
+- Owner's browser check: save key → chat → new thread → rename/delete →
+  upload resume → assistant cites it → mention an interview → new chat
+  recalls it.
