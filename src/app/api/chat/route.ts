@@ -2,6 +2,7 @@ import { handleChatStream } from '@mastra/ai-sdk'
 import { toAISdkMessages } from '@mastra/ai-sdk/ui'
 import { createUIMessageStreamResponse } from 'ai'
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
 import { RequestContext } from '@mastra/core/request-context'
 import { mastra } from '../../../mastra'
 import { toChatErrorCode } from '../../../mastra/models/chatErrorCode'
@@ -15,6 +16,8 @@ import { guardUserId } from '../_lib/guardUserId'
 import { createModelSwitchTransform } from './_lib/modelSwitch'
 import { getChatMemory, loadOwnedThread, titleFrom } from './_lib/threads'
 import { ModelKeyStoreUnavailable, readModelKeys } from '../_lib/modelKeyStore'
+
+type ChatStreamParams = Parameters<typeof handleChatStream>[0]['params']
 
 // Registry key from src/mastra/index.ts; used by both the stream and the history load.
 const AGENT_ID = 'assistantAgent'
@@ -41,6 +44,15 @@ function toClientError(error: unknown): string {
   console.error('chat stream failed', { code })
   return code
 }
+
+// Allowlist of what useChat sends and we use. Zod strips every other key, so a client cannot
+// reach Mastra execution options (resourceId, maxSteps, requestContext, ...).
+const ChatBodySchema = z.object({
+  messages: z.array(z.unknown()).min(1),
+  id: z.string().optional(),
+  trigger: z.string().optional(),
+  threadId: z.string().optional(),
+})
 
 function notFound(): Response {
   return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -69,14 +81,16 @@ export async function POST(req: Request) {
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const keys = await loadModelKeys(userId)
   if (keys instanceof Response) return keys
-  const { threadId, ...params } = await req.json()
+  const body = ChatBodySchema.safeParse(await req.json().catch(() => null))
+  if (!body.success) return NextResponse.json({ code: 'INVALID_INPUT' }, { status: 400 })
+  const { threadId, messages, id, trigger } = body.data
   // Mastra would silently create an unknown thread, so check ownership before streaming.
-  if (typeof threadId !== 'string') return notFound()
+  if (!threadId) return notFound()
   const thread = await loadOwnedThread(userId, threadId)
   if (!thread) return notFound()
   if (!thread.title?.trim()) {
     const memory = await getChatMemory()
-    await memory?.updateThread({ id: threadId, title: titleFrom(firstUserText(params.messages)) })
+    await memory?.updateThread({ id: threadId, title: titleFrom(firstUserText(messages)) })
   }
   // Built server-side and passed after the body spread, so a client-sent requestContext is overwritten.
   // Holds getters, never the token or the keys; tools and agents call them on demand.
@@ -100,14 +114,15 @@ export async function POST(req: Request) {
     // Tells the chat when a backup key answered because the primary failed.
     experimentalTransform: createModelSwitchTransform(keys[0].provider),
     params: {
-      ...params,
+      messages,
+      id,
+      trigger,
       requestContext,
       memory: {
-        ...params.memory,
         thread: threadId,
         resource: userId,
       },
-    },
+    } as ChatStreamParams,
   })
   return createUIMessageStreamResponse({ stream })
 }

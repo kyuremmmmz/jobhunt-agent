@@ -52,7 +52,7 @@ const storedKey = {
 function chatRequest(body: Record<string, unknown> = {}): Request {
   return new Request('http://localhost/api/chat', {
     method: 'POST',
-    body: JSON.stringify({ messages: [], threadId: 'mine', ...body }),
+    body: JSON.stringify({ messages: [{ role: 'user', parts: [] }], threadId: 'mine', ...body }),
   })
 }
 
@@ -149,6 +149,31 @@ describe('POST /api/chat', () => {
     await POST(chatRequest({ resourceId: 'user_2', memory: { thread: 'theirs', resource: 'user_2' } }))
     const { params } = lastStreamOptions()
     expect(params.memory).toMatchObject({ thread: 'mine', resource: 'user_1' })
+  })
+
+  it('passes only allowlisted keys to handleChatStream', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    await POST(
+      chatRequest({
+        resourceId: 'someone_else',
+        maxSteps: 999,
+        requestContext: { evil: true },
+        id: 'c1',
+        trigger: 'submit-message',
+      }),
+    )
+    const { params } = lastStreamOptions()
+    expect(Object.keys(params).sort()).toEqual(['id', 'memory', 'messages', 'requestContext', 'trigger'])
+    expect(params.memory).toEqual({ thread: 'mine', resource: 'user_1' })
+    expect(params.requestContext.get('evil')).toBeUndefined()
+  })
+
+  it('answers 400 INVALID_INPUT for empty messages', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    const res = await POST(chatRequest({ messages: [] }))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ code: 'INVALID_INPUT' })
+    expect(handleChatStream).not.toHaveBeenCalled()
   })
 
   it('titles an untitled thread from the first user message', async () => {
