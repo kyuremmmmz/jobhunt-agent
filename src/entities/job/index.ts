@@ -4,8 +4,15 @@ export type {
   JobMatchDetail,
   JobMatchResult,
   JobMatchSummary,
+  JobPosting,
+  JobPostingsState,
+  JobPostingsStatus,
+  JobPostingWorkMode,
   MatchCriteria,
 } from './model/types';
+export { POSTINGS_PAGE_SIZE } from './config/postings';
+export { useJobPostings } from './hooks/useJobPostings';
+export { formatPostedAgo } from './lib/formatPostedAgo';
 export { formatJobMeta } from './lib/formatJobMeta';
 export { isJobMatchResult } from './lib/isJobMatchResult';
 export { ConfidenceBadge } from './ui/ConfidenceBadge';

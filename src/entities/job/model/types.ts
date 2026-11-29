@@ -44,3 +44,26 @@ export type JobMatchResult = {
   missingPreferredSkills: string[];
   applicationReadiness: { clarificationsNeeded: string[] };
 };
+
+// Mirrors jobPostingCard in convex/jobPostings/model.ts.
+export type JobPostingWorkMode = 'remote' | 'hybrid' | 'onsite' | null;
+
+export type JobPosting = {
+  id: string;
+  title: string;
+  company: string;
+  location: string | null;
+  workMode: JobPostingWorkMode;
+  skills: string[];
+  applyUrl: string;
+  postedAt: number;
+};
+
+// usePaginatedQuery's status values.
+export type JobPostingsStatus = 'LoadingFirstPage' | 'CanLoadMore' | 'LoadingMore' | 'Exhausted';
+
+export type JobPostingsState = {
+  postings: JobPosting[];
+  status: JobPostingsStatus;
+  loadMore: () => void;
+};
