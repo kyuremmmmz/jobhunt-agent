@@ -12,7 +12,7 @@ export function ChatComposer({ chat }: ChatComposerProps) {
       className="border-t bg-card px-4 pt-3 pb-3 sm:px-8"
       onSubmit={(event) => {
         event.preventDefault();
-        chat.submit();
+        void chat.submit();
       }}
     >
       <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-panel border bg-card p-2 pl-3 shadow-[0_4px_12px_rgb(0_0_0/0.02)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-[textarea:disabled]:opacity-50">
@@ -29,7 +29,7 @@ export function ChatComposer({ chat }: ChatComposerProps) {
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
-            chat.submit();
+            void chat.submit();
           }}
           placeholder="Ask your assistant…"
           className="max-h-40 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm/[22px] outline-none [field-sizing:content] placeholder:text-muted-foreground"

@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { AssistantChatState } from '../hooks/useAssistantChat';
+import { START_CHAT_FAILED_TEXT, type AssistantChatState } from '../hooks/useAssistantChat';
 
 type ChatStatusLineProps = {
-  chat: Pick<AssistantChatState, 'status' | 'errorView' | 'needsKey' | 'wasStopped' | 'retry'>;
+  chat: Pick<AssistantChatState, 'status' | 'startFailed' | 'errorView' | 'needsKey' | 'wasStopped' | 'retry'>;
 };
 
 const ALERT_TONE = 'border-destructive/20 bg-danger-wash text-destructive';
@@ -14,6 +14,13 @@ const SETUP_TONE = 'bg-card text-foreground';
 
 export function ChatStatusLine({ chat }: ChatStatusLineProps) {
   const { errorView } = chat;
+  if (chat.startFailed) {
+    return (
+      <div role="alert" className={cn('rounded-card border px-4 py-3 text-sm', ALERT_TONE)}>
+        {START_CHAT_FAILED_TEXT}
+      </div>
+    );
+  }
   if (errorView) {
     return (
       <div
