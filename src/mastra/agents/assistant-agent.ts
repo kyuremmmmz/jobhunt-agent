@@ -2,6 +2,7 @@ import { Agent } from '@mastra/core/agent';
 import { Memory } from '@mastra/memory';
 import { createInjectionGuard, guardRailNormalizer } from '../guard/normalizer';
 import { resolveModels } from '../models/resolveModels';
+import { knowledge } from '../knowledge';
 import { tokenLimiter } from '../tokens/token-limiter';
 import { matchJobTool } from '../tools/match-job-tool';
 import { assistantInstructions } from './assistant-instructions';
@@ -14,6 +15,7 @@ export const assistantAgent = new Agent({
   instructions: assistantInstructions,
   model: ({ requestContext }) => resolveModels(requestContext, 'chat'),
   tools: { matchJob: matchJobTool },
+  knowledge,
   memory: new Memory({ options: { lastMessages: 20 } }),
   inputProcessors: async ({ requestContext }) => [
     guardRailNormalizer,
