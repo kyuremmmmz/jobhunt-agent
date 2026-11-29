@@ -198,6 +198,34 @@ chats/<threadId>           takeaways the assistant saved from that chat
 | Open Mastra API | `/api/[...mastra]` answers 404 in production; stays for Studio in development. |
 | Runaway output | Existing token limiter stays. |
 
+## Errors and fallbacks
+
+Rule: a failure in memory or extras never blocks chatting; a failure that
+would lose or leak data fails closed and says so.
+
+| What fails | What happens | What the user sees |
+|---|---|---|
+| No key saved | `/api/chat` → 409 `NO_MODEL_KEY` before any model call | Banner "Add your AI key in Settings to start chatting" + link; composer disabled |
+| Key rejected on save | Not saved | "That key was rejected by <provider>." in the form |
+| Key rejected mid-chat (401/403) | Stream ends with code `MODEL_KEY_REJECTED` | "Your AI key was rejected. Update it in Settings." |
+| Provider quota / rate limit (429) | Stream ends with `MODEL_RATE_LIMITED` | "<provider> says you're out of quota or sending too fast. Check your plan or try again later." + Retry |
+| Provider down / timeout (5xx) | Stream ends with `MODEL_UNAVAILABLE` | "<provider> didn't respond. Try again." + Retry |
+| Clerk can't be reached when reading the key | 503 | "Couldn't load your AI key. Try again." |
+| Injection guard errors (its model call fails) | Fails closed (`errorStrategy: 'strict'`, as today); message not sent | Same text as the provider error above |
+| Injection guard flags the message | Message rewritten (as today) | Normal reply |
+| Missing key getter in production | Throws (bug, not a user state) | Generic "Something went wrong" + Retry |
+| Resume can't be read (`.doc`, scanned PDF with no text, broken file) | Page stays empty; status `unreadable` | Settings: "Couldn't read this file; upload a PDF or DOCX so the assistant can use it." Chat works; matchJob asks for background |
+| Resume copy during `/api/chat` fails or is slow | Best effort with a 5 s cap; logged; chat goes on | Nothing in chat; Settings shows the status on next load |
+| Convex read tool fails (token, timeout) | Tool returns `{ error }`, never throws | Assistant says it couldn't load applications right now |
+| Knowledge search/read fails | Tool error; assistant continues without memory | Assistant may say it couldn't check its notes |
+| Knowledge write fails | Tool error | Assistant says the note wasn't saved |
+| Thread list fails | | Rail: "Couldn't load conversations." + Retry; current chat still works |
+| New-thread create fails | Message not sent, draft kept | "Couldn't start a new chat. Try again." |
+| Rename / delete fails | Existing confirm-dialog pattern | Error inside the dialog; it stays open |
+| Delete: takeaway page removal fails | Thread is **not** deleted (removal runs first), so nothing half-deleted | Error inside the dialog; retry deletes both |
+| Thread gone (deleted in another tab) → 404 | Client opens the newest thread | "That conversation no longer exists." |
+| History load fails | As today | "Earlier messages couldn't be loaded. New messages still work." |
+
 ## Builder's calls (decide in the plan)
 
 - File and folder names inside `src/mastra/` and the FSD slices
@@ -211,7 +239,7 @@ chats/<threadId>           takeaways the assistant saved from that chat
 - Unit: provider config lookup, `last4` masking, title trimming, thread
   ownership check, resume text extraction (PDF, DOCX, unsupported), tool
   result trimming.
-- Route tests: chat 409 with no key, 404 on someone else's thread, key never
+- Route tests: chat 409 with no key, provider 401/429/5xx mapped to their codes, 404 on someone else's thread, key never
   present in any JSON response.
 - Convex: tests for `resumeFileUrl` (owner gets a URL, others `NOT_FOUND`,
   signed-out `UNAUTHENTICATED`). No schema change.
