@@ -8,7 +8,11 @@ import type { SettingsInput, StorageId } from './model';
 
 const modules = import.meta.glob('/convex/**/*.*s');
 
-type TestConvex = ReturnType<typeof convexTest>;
+function createTest() {
+  return convexTest(schema, modules);
+}
+
+type TestConvex = ReturnType<typeof createTest>;
 
 const OWNER = { tokenIdentifier: 'owner' };
 const PDF = 'application/pdf';
@@ -47,7 +51,7 @@ async function readSettings(t: TestConvex) {
 
 describe('settings.get', () => {
   it('rejects signed-out readers', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
 
     await expect(t.query(api.settings.queries.get, {})).resolves.toEqual({
       ok: false,
@@ -56,7 +60,7 @@ describe('settings.get', () => {
   });
 
   it('returns null before anything is saved', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
 
     expect(await readSettings(t)).toBeNull();
   });
@@ -64,7 +68,7 @@ describe('settings.get', () => {
 
 describe('settings.save', () => {
   it('saves, then updates the same row', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const owner = t.withIdentity(OWNER);
 
     await owner.mutation(api.settings.mutations.save, settingsInput());
@@ -76,7 +80,7 @@ describe('settings.save', () => {
   });
 
   it('rejects input the form would reject', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const owner = t.withIdentity(OWNER);
 
     const blankName = await owner.mutation(api.settings.mutations.save, settingsInput({ fullName: '  ' }));
@@ -94,7 +98,7 @@ describe('settings.save', () => {
 
 describe('settings.setResume', () => {
   it('keeps a PDF and shows its name', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const storageId = await storeFile(t, PDF);
 
     const result = await t.withIdentity(OWNER).mutation(api.settings.mutations.setResume, {
@@ -107,7 +111,7 @@ describe('settings.setResume', () => {
   });
 
   it('rejects a file that is not a resume type, and deletes it', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const storageId = await storeFile(t, 'text/html');
 
     const result = await t.withIdentity(OWNER).mutation(api.settings.mutations.setResume, {
@@ -120,7 +124,7 @@ describe('settings.setResume', () => {
   });
 
   it('deletes the old file when the resume is replaced', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const owner = t.withIdentity(OWNER);
     const first = await storeFile(t, PDF);
     const second = await storeFile(t, PDF);
@@ -134,7 +138,7 @@ describe('settings.setResume', () => {
   });
 
   it('rejects signed-out callers', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const storageId = await storeFile(t, PDF);
 
     const result = await t.mutation(api.settings.mutations.setResume, { storageId, fileName: 'resume.pdf' });

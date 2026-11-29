@@ -8,7 +8,11 @@ import type { ApplicationId, ApplicationStage } from './model';
 
 const modules = import.meta.glob('/convex/**/*.*s');
 
-type TestConvex = ReturnType<typeof convexTest>;
+function createTest() {
+  return convexTest(schema, modules);
+}
+
+type TestConvex = ReturnType<typeof createTest>;
 
 async function seedApplication(t: TestConvex, owner: string, role: string): Promise<ApplicationId> {
   return t.run((ctx) =>
@@ -27,7 +31,7 @@ async function seedApplication(t: TestConvex, owner: string, role: string): Prom
 
 describe('applications.list', () => {
   it('rejects signed-out readers', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
 
     await expect(t.query(api.applications.queries.list, {})).resolves.toEqual({
       ok: false,
@@ -36,7 +40,7 @@ describe('applications.list', () => {
   });
 
   it("returns only the owner's applications, newest first", async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     await seedApplication(t, 'owner', 'First');
     await seedApplication(t, 'owner', 'Second');
     await seedApplication(t, 'other', 'Not mine');
@@ -48,7 +52,7 @@ describe('applications.list', () => {
   });
 
   it('attaches each application its own timeline', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const id = await seedApplication(t, 'owner', 'Frontend');
     await t.run((ctx) =>
       ctx.db.insert('applicationTimelineEvents', {
@@ -66,7 +70,7 @@ describe('applications.list', () => {
   });
 
   it('orders each timeline newest first', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const id = await seedApplication(t, 'owner', 'Frontend');
     await t.run(async (ctx) => {
       await ctx.db.insert('applicationTimelineEvents', {
@@ -118,7 +122,7 @@ async function createAs(t: TestConvex, stage: ApplicationStage): Promise<Applica
 
 describe('applications.create', () => {
   it('rejects signed-out callers', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
 
     const result = await t.mutation(api.applications.mutations.create, {
       role: 'Frontend Engineer',
@@ -130,7 +134,7 @@ describe('applications.create', () => {
   });
 
   it('adds the application with an "Added to tracker" event', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
 
     const id = await createAs(t, 'SAVED');
     const row = await readApplication(t, id);
@@ -147,7 +151,7 @@ describe('applications.create', () => {
   });
 
   it('stamps the applied date when added at an applied stage', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
 
     const row = await readApplication(t, await createAs(t, 'APPLIED'));
 
@@ -157,7 +161,7 @@ describe('applications.create', () => {
 
 describe('applications.setStage', () => {
   it('moves the stage and records it on the timeline', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const id = await createAs(t, 'SAVED');
 
     await t.withIdentity(OWNER).mutation(api.applications.mutations.setStage, {
@@ -172,7 +176,7 @@ describe('applications.setStage', () => {
   });
 
   it('does nothing when the stage is unchanged', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const id = await createAs(t, 'SAVED');
 
     await t.withIdentity(OWNER).mutation(api.applications.mutations.setStage, {
@@ -184,7 +188,7 @@ describe('applications.setStage', () => {
   });
 
   it("refuses another owner's application as not found", async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const id = await createAs(t, 'SAVED');
 
     const result = await t.withIdentity(INTRUDER).mutation(api.applications.mutations.setStage, {
@@ -212,7 +216,7 @@ describe('applications.setChecklistItemDone', () => {
   }
 
   it('ticks one item and leaves the others', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const id = await withChecklist(t);
 
     await t.withIdentity(OWNER).mutation(api.applications.mutations.setChecklistItemDone, {
@@ -226,7 +230,7 @@ describe('applications.setChecklistItemDone', () => {
   });
 
   it('reports an unknown item as not found', async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const id = await withChecklist(t);
 
     const result = await t.withIdentity(OWNER).mutation(api.applications.mutations.setChecklistItemDone, {
@@ -239,7 +243,7 @@ describe('applications.setChecklistItemDone', () => {
   });
 
   it("refuses another owner's application as not found", async () => {
-    const t = convexTest(schema, modules);
+    const t = createTest();
     const id = await withChecklist(t);
 
     const result = await t.withIdentity(INTRUDER).mutation(api.applications.mutations.setChecklistItemDone, {

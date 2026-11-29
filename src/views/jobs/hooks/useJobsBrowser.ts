@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useJobMatches, useJobPostings, type JobMatch } from '@/entities/job';
+import { useJobMatches, useJobPostings, useSetJobSaved, type JobMatch } from '@/entities/job';
 import { filterJobs, type JobsFilters, type JobsSort, type JobsTab } from '../lib/filterJobs';
 import { filterPostings, type PostingsCriteria } from '../lib/filterPostings';
 import { formatLoadedCount } from '../lib/formatLoadedCount';
@@ -11,12 +11,11 @@ type UseJobsBrowserOptions = {
 };
 
 type JobsCounts = Record<JobsTab, string>;
-type SavedOverrides = Record<string, boolean>;
 
 const NO_MATCHES: JobMatch[] = [];
 
-function toSavedIds(matches: JobMatch[], overrides: SavedOverrides): ReadonlySet<string> {
-  const saved = matches.filter((match) => overrides[match.id] ?? match.saved);
+function toSavedIds(matches: JobMatch[]): ReadonlySet<string> {
+  const saved = matches.filter((match) => match.saved);
   return new Set(saved.map((match) => match.id));
 }
 
@@ -24,17 +23,16 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
   const matches = useJobMatches();
   const jobs = matches.status === 'ready' ? matches.data : NO_MATCHES;
   const feed = useJobPostings();
+  const setJobSaved = useSetJobSaved();
   const [query, setQuery] = useState(initialQuery);
   const [location, setLocation] = useState('');
   const [filters, setFilters] = useState<JobsFilters>({ eligibleOnly: false, remoteOnly: false });
   const [tab, setTab] = useState<JobsTab>(() => initialTab(initialMatchId));
   const [sort, setSort] = useState<JobsSort>('match');
-  // Saving isn't stored yet: toggles last for this visit, on top of each match's saved flag.
-  const [savedOverrides, setSavedOverrides] = useState<SavedOverrides>({});
   const [selectedId, setSelectedId] = useState(initialMatchId);
   const [expandedId, setExpandedId] = useState(initialMatchId);
 
-  const savedIds = toSavedIds(jobs, savedOverrides);
+  const savedIds = toSavedIds(jobs);
   const visible = filterJobs(jobs, { query, location, filters, tab, sort, savedIds });
   const selected = visible.find((job) => job.id === selectedId) ?? visible[0];
 
@@ -58,10 +56,7 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
   };
 
   function toggleSaved(id: string) {
-    setSavedOverrides((previous) => ({
-      ...previous,
-      [id]: !savedIds.has(id),
-    }));
+    setJobSaved(id, !savedIds.has(id));
   }
 
   // Mobile shows details inline under a card; desktop shows the side panel.

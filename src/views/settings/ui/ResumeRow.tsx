@@ -6,15 +6,26 @@ import { Button } from '@/components/ui/button';
 import { DISPLAY_TIME_ZONE } from '@/shared/config/time';
 import { formatDate } from '@/shared/lib/date';
 import { RESUME_ACCEPT } from '../config/settingsOptions';
-import type { ResumeFile } from '../model/types';
+import type { ResumeFile } from '@/entities/settings';
+import type { ResumeState } from '../model/types';
 
 type ResumeRowProps = {
   resume: ResumeFile | null;
+  status: ResumeState;
   onReplace: (file: File) => void;
 };
 
-export function ResumeRow({ resume, onReplace }: ResumeRowProps) {
+const STATUS_TEXT: Record<ResumeState, string> = {
+  idle: 'PDF or Word, up to 5 MB.',
+  uploading: 'Uploading…',
+  invalid: 'Use a PDF or Word file up to 5 MB.',
+  failed: "Couldn't upload. Check your connection and try again.",
+};
+
+export function ResumeRow({ resume, status, onReplace }: ResumeRowProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const isUploading = status === 'uploading';
+  const isProblem = status === 'invalid' || status === 'failed';
 
   return (
     <div className="flex flex-col gap-2">
@@ -33,7 +44,7 @@ export function ResumeRow({ resume, onReplace }: ResumeRowProps) {
             <p className="text-sm text-ink-secondary">No resume yet. Add one so matches can be scored.</p>
           )}
         </div>
-        <Button type="button" variant="outline" size="lg" onClick={() => inputRef.current?.click()}>
+        <Button type="button" variant="outline" size="lg" disabled={isUploading} onClick={() => inputRef.current?.click()}>
           <Upload data-icon="inline-start" aria-hidden />
           {resume ? 'Replace' : 'Add resume'}
         </Button>
@@ -51,7 +62,12 @@ export function ResumeRow({ resume, onReplace }: ResumeRowProps) {
           }}
         />
       </div>
-      <p className="text-xs text-muted-foreground">PDF or Word. In this demo the file stays in your browser and is not read.</p>
+      <p
+        role={isProblem ? 'alert' : 'status'}
+        className={isProblem ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
+      >
+        {STATUS_TEXT[status]}
+      </p>
     </div>
   );
 }

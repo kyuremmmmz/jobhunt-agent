@@ -1,23 +1,48 @@
 import { useState } from 'react';
-import { EMPTY_SETTINGS } from '../config/settingsOptions';
+import {
+  useSettings,
+  useSettingsMutations,
+  type NotificationKey,
+  type Settings,
+  type SettingsInput,
+  type WorkArrangement,
+} from '@/entities/settings';
+import { EMPTY_SETTINGS, RESUME_MAX_BYTES } from '../config/settingsOptions';
 import { hasErrors, isSameSettings, validateSettings } from '../lib/validateSettings';
-import type { NotificationKey, Settings, SettingsErrors, WorkArrangement } from '../model/types';
+import type { ResumeState, SaveState, SettingsErrors } from '../model/types';
 
-type SaveState = 'idle' | 'saved' | 'invalid';
+type TextField = 'fullName' | 'headline' | 'location' | 'targetRoles' | 'preferredLocations' | 'minSalary';
 
-// Not stored yet: values live in component state and reset on reload.
+function toInput(settings: Settings): SettingsInput {
+  return {
+    fullName: settings.fullName,
+    headline: settings.headline,
+    location: settings.location,
+    targetRoles: settings.targetRoles,
+    preferredLocations: settings.preferredLocations,
+    arrangements: settings.arrangements,
+    minSalary: settings.minSalary,
+    notifications: settings.notifications,
+  };
+}
+
 export function useSettingsForm() {
-  const [saved, setSaved] = useState<Settings>(EMPTY_SETTINGS);
-  const [values, setValues] = useState<Settings>(EMPTY_SETTINGS);
+  const remote = useSettings();
+  const mutations = useSettingsMutations();
+  const saved = remote.status === 'ready' ? (remote.data ?? EMPTY_SETTINGS) : EMPTY_SETTINGS;
+  // Unsaved edits. The resume always comes from Convex because it uploads on its own.
+  const [draft, setDraft] = useState<Settings | null>(null);
+  const values: Settings = { ...(draft ?? saved), resume: saved.resume };
   const [errors, setErrors] = useState<SettingsErrors>({});
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [resumeState, setResumeState] = useState<ResumeState>('idle');
 
   function update(patch: Partial<Settings>) {
-    setValues((previous) => ({ ...previous, ...patch }));
+    setDraft((previous) => ({ ...(previous ?? saved), ...patch }));
     setSaveState('idle');
   }
 
-  function setField(key: 'fullName' | 'headline' | 'location' | 'targetRoles' | 'preferredLocations' | 'minSalary', value: string) {
+  function setField(key: TextField, value: string) {
     update({ [key]: value });
   }
 
@@ -30,31 +55,46 @@ export function useSettingsForm() {
     update({ notifications: { ...values.notifications, [key]: enabled } });
   }
 
-  function replaceResume(file: File) {
-    update({ resume: { fileName: file.name, updatedAt: new Date().toISOString() } });
+  async function replaceResume(file: File) {
+    if (file.size > RESUME_MAX_BYTES) {
+      setResumeState('invalid');
+      return;
+    }
+    setResumeState('uploading');
+    const outcome = await mutations.uploadResume(file);
+    setResumeState(outcome === 'saved' ? 'idle' : outcome);
   }
 
-  function save() {
+  async function save() {
     const nextErrors = validateSettings(values);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) {
       setSaveState('invalid');
       return;
     }
-    setSaved(values);
+
+    setSaveState('saving');
+    const isSaved = await mutations.save(toInput(values));
+    if (!isSaved) {
+      setSaveState('failed');
+      return;
+    }
+    setDraft(null);
     setSaveState('saved');
   }
 
   function discard() {
-    setValues(saved);
+    setDraft(null);
     setErrors({});
     setSaveState('idle');
   }
 
   return {
+    status: remote.status,
     values,
     errors,
     saveState,
+    resumeState,
     isDirty: !isSameSettings(values, saved),
     setField,
     toggleArrangement,

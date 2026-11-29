@@ -1,5 +1,6 @@
 import { isValidSalary } from '@/shared/lib/settingsRules';
-import type { Settings, SettingsErrors } from '../model/types';
+import type { Settings } from '@/entities/settings';
+import type { SettingsErrors } from '../model/types';
 
 export function validateSettings(values: Settings): SettingsErrors {
   const errors: SettingsErrors = {};

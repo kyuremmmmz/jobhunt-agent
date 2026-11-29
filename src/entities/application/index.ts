@@ -14,5 +14,10 @@ export {
   stageTone,
   type StageTone,
 } from './lib/stage';
+export {
+  useApplicationMutations,
+  type ApplicationMutations,
+  type NewApplicationInput,
+} from './hooks/useApplicationMutations';
 export { useApplications, type ApplicationsState } from './hooks/useApplications';
 export { StageBadge } from './ui/StageBadge';

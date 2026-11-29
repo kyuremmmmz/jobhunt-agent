@@ -64,9 +64,9 @@ export function ApplicationsPage() {
         description="Track your pipeline and keep the next step clear."
         actions={<AddApplicationDialog onAdd={page.add} />}
       />
-      {page.hasUnsavedEdits && (
-        <p role="status" className="text-sm text-ink-secondary">
-          Changes last for this visit only. Saving applications isn&apos;t connected yet.
+      {page.saveFailed && (
+        <p role="alert" className="text-sm text-destructive">
+          Couldn&apos;t save that change. Check your connection and try again.
         </p>
       )}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">

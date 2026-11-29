@@ -1,4 +1,4 @@
-import type { NotificationKey, Settings, WorkArrangement } from '../model/types';
+import type { NotificationKey, Settings, WorkArrangement } from '@/entities/settings';
 
 // Blank profile until settings are stored in Convex.
 export const EMPTY_SETTINGS: Settings = {
@@ -30,3 +30,6 @@ export const NOTIFICATION_OPTIONS: { key: NotificationKey; label: string; descri
 ];
 
 export const RESUME_ACCEPT = '.pdf,.doc,.docx';
+
+// Matches the server limit in convex/settings/mutations.ts.
+export const RESUME_MAX_BYTES = 5 * 1024 * 1024;

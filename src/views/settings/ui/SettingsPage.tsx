@@ -1,11 +1,50 @@
 'use client';
 
-import { PageHeader } from '@/shared/ui';
-import { useSettingsForm } from '../hooks/useSettingsForm';
+import { CardListSkeleton, PageHeader } from '@/shared/ui';
+import { useSettingsForm, type SettingsFormState } from '../hooks/useSettingsForm';
 import { NotificationsSection } from './NotificationsSection';
 import { PreferencesSection } from './PreferencesSection';
 import { ProfileSection } from './ProfileSection';
 import { SettingsFooter } from './SettingsFooter';
+
+type SettingsBodyProps = {
+  form: SettingsFormState;
+};
+
+function SettingsBody({ form }: SettingsBodyProps) {
+  if (form.status === 'loading') {
+    return (
+      <>
+        <p role="status" className="sr-only">Loading settings…</p>
+        <CardListSkeleton />
+      </>
+    );
+  }
+
+  if (form.status === 'error') {
+    return (
+      <p role="alert" className="rounded-panel border bg-card p-6 text-sm shadow-card">
+        Couldn&apos;t load your settings. Reload the page to try again.
+      </p>
+    );
+  }
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.save();
+      }}
+    >
+      <ProfileSection form={form} />
+      <PreferencesSection form={form} />
+      <NotificationsSection form={form} />
+      <SettingsFooter form={form} />
+    </form>
+  );
+}
 
 export function SettingsPage() {
   const form = useSettingsForm();
@@ -16,19 +55,7 @@ export function SettingsPage() {
         title="Settings"
         description="Your profile, resume, and what counts as a good match."
       />
-      <form
-        noValidate
-        className="flex flex-col gap-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          form.save();
-        }}
-      >
-        <ProfileSection form={form} />
-        <PreferencesSection form={form} />
-        <NotificationsSection form={form} />
-        <SettingsFooter form={form} />
-      </form>
+      <SettingsBody form={form} />
     </div>
   );
 }
