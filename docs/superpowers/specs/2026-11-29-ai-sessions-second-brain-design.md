@@ -37,6 +37,12 @@ retyping any of it.
 - A screen to view or edit Knowledge notes in the app (assistant-only for now).
 - Search by meaning (vector/embeddings). Knowledge runs keyword search.
 - Rate limiting (the user pays for their own key).
+- Mastra Workers (beta; for long workflows and split deployments). Ingestion
+  stays on Convex crons; resume extraction is a few seconds inside its route.
+  Future background AI work (e.g. auto-scoring new postings) would be a
+  Convex scheduled action.
+- Routing cheap requests to a cheaper model (Mastra warns it often costs
+  more).
 - Text from old `.doc` (Word 97) files — PDF and DOCX only.
 - Moving the existing shared `assistant-thread` history into the new
   per-user threads. It stays in storage, unlisted.
@@ -72,12 +78,23 @@ thread table (duplicates Mastra).
   - Google — chat `google/gemini-3.8-flash`, guard `google/gemini-3.8-flash`
   - Anthropic — chat `anthropic/claude-sonnet-5-5`, guard `anthropic/claude-haiku-5-5`
   - OpenAI — chat `openai/gpt-6.1-sol`, guard `openai/gpt-5-4-mini` (checked: in the installed provider registry)
-- **Stored** in Clerk `privateMetadata.modelKey = { provider, apiKey, last4, savedAt }`
-  via `clerkClient().users.updateUserMetadata`. Only server code touches it.
-- **Settings → "AI provider" section**: provider select, password input,
-  Save (with the existing confirm + "Saving…" pattern), and once saved shows
-  `Google · ••••1234` with Remove (confirm + "Removing…"). The browser only
-  ever receives `{ provider, last4, savedAt } | null`.
+- **Stored** in Clerk `privateMetadata.modelKeys = [{ id, provider, apiKey, last4, savedAt }]`
+  — an **ordered list** (first = primary, the rest = backups; owner's
+  decision), at most 3, one per provider. Written with
+  `clerkClient().users.updateUserMetadata`. Only server code touches it.
+- **Settings → "AI provider" section**: the saved keys in order, each row
+  `Google · ••••1234 · Primary` with Move up / Move down and Remove (confirm +
+  "Removing…"); an "Add key" form (provider select, password input, Save with
+  confirm + "Saving…"). The browser only ever receives
+  `{ id, provider, last4, savedAt }[]`.
+- **Backup keys (owner's decision)**: the model resolver returns a fallback
+  list (`ModelWithRetries[]`, `model: DynamicArgument<MastraModelConfig |
+  ModelWithRetries[]>` in `@mastra/core` `agent/types.d.ts:634`), one entry
+  per saved key in order. When the current provider fails with quota/rate
+  limit, auth, or outage, Mastra moves to the next. The chat shows a one-line
+  note: "Switched to Anthropic (Google quota reached)." The guard and the
+  matching agent use the same order. Plan verifies which errors trigger the
+  fallback and how the switch is detected for the note.
 - **Save checks the key first**: one tiny call to the chosen provider's chat
   model. A rejected key isn't saved; the form shows "That key was rejected by
   <provider>."
@@ -185,7 +202,46 @@ chats/<threadId>           takeaways the assistant saved from that chat
   background only when there's no resume page. Passes `requestContext` to the
   matching agent so it uses the user's key.
 
-### 4. Security
+### 4. Tool calls, approval, and grounding
+
+**Tiers (owner's decision: changes + deletes ask first):**
+
+| Tool | Runs | Shown in chat |
+|---|---|---|
+| `listApplications`, `listJobMatches`, `getPreferences`, Knowledge search/read | Automatically | Existing tool-activity row |
+| Knowledge: create a page or add a note | Automatically | Chip "Saved note → Acme" |
+| `matchJob` (scores and **saves** a match) | **Asks first** | Approve / Decline card with job title + company |
+| Knowledge `knowledge_page` with delete, move, or merge | **Asks first** | Approve / Decline card naming the page |
+
+- Implemented with the per-call function on the stream options:
+  `requireToolApproval: ({ toolName, args }) => needsApproval(toolName, args)`
+  (`docs-agents-human-in-the-loop.md`, "Conditional approval with a
+  function"). `needsApproval` is a pure, tested function in `src/mastra/`.
+- Decline sends a reason back to the model ("The user declined saving this
+  match") so it doesn't retry blindly.
+- Approval is bound to the exact tool name + args shown on the card (the
+  doc's fingerprint pattern); changed args need a new approval.
+- Plan verifies that `handleChatStream` passes `requireToolApproval` through
+  and how the AI SDK v7 UI sends approve/decline back; needs Mastra storage
+  for snapshots (already configured).
+- **Step cap**: `maxSteps: 8` per turn, so the assistant can't loop through
+  tools and burn the user's tokens.
+
+**Grounding:**
+
+- Instructions: facts about the user's applications, matches, resume, or
+  notes come only from a tool result or the pinned resume in this turn, and
+  the reply names the source ("from your Acme application", "from your
+  resume", "from your notes on Acme"). Nothing found → say so; never fill
+  gaps.
+- Tool results carry a `source` label (`application:<id>`, `match:<id>`,
+  `knowledge:<ref>`, `resume`). The chat shows them as small source chips
+  under the reply.
+- A grounding scorer is added to `npm run eval` (runs on the dev env key),
+  with cases where the answer is and isn't in the data. Not run on live
+  replies (it would double the user's token use).
+
+### 5. Security
 
 | Risk | Handling |
 |---|---|
@@ -208,7 +264,7 @@ would lose or leak data fails closed and says so.
 | No key saved | `/api/chat` → 409 `NO_MODEL_KEY` before any model call | Banner "Add your AI key in Settings to start chatting" + link; composer disabled |
 | Key rejected on save | Not saved | "That key was rejected by <provider>." in the form |
 | Key rejected mid-chat (401/403) | Stream ends with code `MODEL_KEY_REJECTED` | "Your AI key was rejected. Update it in Settings." |
-| Provider quota / rate limit (429) | Stream ends with `MODEL_RATE_LIMITED` | "<provider> says you're out of quota or sending too fast. Check your plan or try again later." + Retry |
+| Provider quota / rate limit (429) | Falls back to the next saved key (see Backup keys); only when every key fails does the stream end with `MODEL_RATE_LIMITED` | "<provider> says you're out of quota or sending too fast. Check your plan or try again later." + Retry |
 | Provider down / timeout (5xx) | Stream ends with `MODEL_UNAVAILABLE` | "<provider> didn't respond. Try again." + Retry |
 | Clerk can't be reached when reading the key | 503 | "Couldn't load your AI key. Try again." |
 | Injection guard errors (its model call fails) | Fails closed (`errorStrategy: 'strict'`, as today); message not sent | Same text as the provider error above |
@@ -236,7 +292,8 @@ would lose or leak data fails closed and says so.
 
 ## Testing
 
-- Unit: provider config lookup, `last4` masking, title trimming, thread
+- Unit: `needsApproval` (each tier, each Knowledge action), fallback list
+  order from saved keys, provider config lookup, `last4` masking, title trimming, thread
   ownership check, resume text extraction (PDF, DOCX, unsupported), tool
   result trimming.
 - Route tests: chat 409 with no key, provider 401/429/5xx mapped to their codes, 404 on someone else's thread, key never
