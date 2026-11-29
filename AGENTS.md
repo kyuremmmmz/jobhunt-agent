@@ -17,6 +17,8 @@ These rules win over the skill where they differ.
 
 - `src/mastra/` — **owned by the human architect.** Agents, tools, and workflows
   live here. Do not create or edit files in it unless explicitly asked.
+  (The AI sessions / own key / Knowledge work edited it, `src/mastra/{models,knowledge}`
+  included, with the owner's permission.)
 - Everything else under `src/` — Next.js app, owned by the coding agent.
 - Next.js talks to Mastra **server-side only**: route handlers in `src/app/api/`
   or server actions in a feature's `api/` segment. Client code never imports
@@ -33,7 +35,11 @@ src/
 │   │   └── applications/page.tsx
 │   ├── sign-in/                # public Clerk sign-in route
 │   └── api/                    # route handlers (Mastra entry points)
-│       └── _lib/               # private: guardSignedIn (sign-in check for handlers)
+│       ├── _lib/               # private: guardSignedIn/guardUserId, modelKeyStore, convexToken
+│       ├── model-keys/         # save, remove, reorder the user's own model keys
+│       ├── chat/threads/       # per-user chat threads (list, create, rename, delete)
+│       ├── brain/resume/       # resume upload, replace, remove (syncs into Knowledge)
+│       └── [...mastra]/        # raw Mastra API: dev only, 404 in production
 ├── proxy.ts    # Clerk middleware (Next 16 proxy): guards every route via decideAccess
 ├── views/      # FSD "pages" layer (renamed: src/pages = Next Pages Router)
 ├── widgets/    # screen sections
@@ -41,7 +47,7 @@ src/
 ├── entities/   # job, resume, company, application
 ├── shared/     # api/convex (clients + generated api re-export), schemas (Zod),
 │               # lib (pure helpers, decideAccess), ui (domain-free kit)
-└── mastra/     # human-owned — see Ownership
+└── mastra/     # human-owned — see Ownership; models/ (key resolution), knowledge/ (brain)
 convex/         # Convex backend (repo root, outside FSD): schema.ts, queries,
                 # mutations, actions; _generated/ is CLI output — never edit
 ```
@@ -67,6 +73,16 @@ Imports point down only: `app → views → widgets → features → entities �
 - Convex functions get the owner only through `getOwner(ctx)`.
 - The chat route passes Mastra a server-built `RequestContext` holding a
   `getConvexToken` getter (never a token string); tools call it on demand.
+- Model keys are the user's own, kept in Clerk private metadata
+  (`src/app/api/_lib/modelKeyStore.ts`). Routes give Mastra a `getModelKeys` getter on
+  the `RequestContext`, never key strings. `GOOGLE_GENERATIVE_AI_API_KEY` in local `.env`
+  is a dev-only fallback (evals, Studio); the deployed app never reads it.
+
+## AI memory
+
+- Mastra Knowledge is alpha and does not guarantee isolation between users. Do not open
+  sign-ups beyond the owner until that is addressed.
+- The resume is a template page in Knowledge: you can empty it, not remove it.
 
 ## Design system
 
