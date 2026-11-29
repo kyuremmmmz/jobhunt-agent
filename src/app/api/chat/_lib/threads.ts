@@ -1,5 +1,6 @@
 import type { StorageThreadType } from '@mastra/core/memory'
 import { mastra } from '../../../../mastra'
+import { approvalKey, type ApprovalTarget } from './approvals'
 
 // Registry key from src/mastra/index.ts.
 const AGENT_ID = 'assistantAgent'
@@ -43,4 +44,23 @@ export async function loadOwnedThread(
   const memory = await getChatMemory()
   const thread = (await memory?.getThreadById({ threadId })) ?? null
   return isOwnedBy(thread, userId) ? thread : null
+}
+
+/**
+ * True when every approval target is a tool call suspended on this user's thread. The run id comes
+ * from the client, and Mastra's resume takes the thread from our options, not from the run, so a
+ * run from another thread must be refused before streaming.
+ */
+export async function isSuspendedOnThread(
+  targets: ApprovalTarget[],
+  threadId: string,
+  userId: string,
+): Promise<boolean> {
+  const { runs } = await mastra.getAgentById(AGENT_ID).listSuspendedRuns({ threadId, resourceId: userId })
+  const suspendedKeys = new Set(
+    runs.flatMap((run) =>
+      run.toolCalls.map((toolCall) => approvalKey({ runId: run.runId, toolCallId: toolCall.toolCallId ?? '' })),
+    ),
+  )
+  return targets.every((target) => suspendedKeys.has(approvalKey(target)))
 }

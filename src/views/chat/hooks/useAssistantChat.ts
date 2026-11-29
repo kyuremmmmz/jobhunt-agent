@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport, safeValidateUIMessages, type UIMessage } from 'ai';
+import {
+  DefaultChatTransport,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  safeValidateUIMessages,
+  type UIMessage,
+} from 'ai';
 import { useModelKeys, type ModelKeysState } from '@/entities/model-key';
 import { NO_MODEL_KEY } from '@/shared/config/chatErrorCodes';
 import { MODEL_PROVIDERS } from '@/shared/config/modelProviders';
+import type { ApprovalResponse } from '../lib/approvalRequest';
 import { chatErrorText, type ChatErrorView } from '../lib/chatErrorText';
 import { isThreadGoneError } from '../lib/isThreadGoneError';
 import { readChatErrorCode } from '../lib/readChatErrorCode';
@@ -15,6 +21,9 @@ const CHAT_API = '/api/chat';
 const FALLBACK_PROVIDER_LABEL = 'Your AI provider';
 
 export const START_CHAT_FAILED_TEXT = 'Couldn’t start a new chat. Try again.';
+
+// Returned to the model in place of the tool result, so it adjusts instead of retrying blindly.
+const DECLINE_REASON = 'The user declined this action.';
 
 /** How a new chat gets its thread on the first send, and what to do when the open thread is gone. */
 export type ThreadHandoff = {
@@ -53,7 +62,11 @@ function toErrorView(needsKey: boolean, errorCode: string | null, keys: ModelKey
   return chatErrorText(errorCode, primaryProviderLabel(keys));
 }
 
-/** Mastra memory holds the thread, so each send carries only the newest message plus the thread id. */
+/**
+ * Mastra memory holds the thread, so each send carries only the newest message plus the thread id.
+ * After Approve / Decline the newest message is the assistant message holding the answer, which is
+ * what Mastra reads to resume the paused tool call.
+ */
 const transport = new DefaultChatTransport({
   api: CHAT_API,
   prepareSendMessagesRequest: ({ id, trigger, messages, body }) => ({
@@ -80,8 +93,10 @@ export function useAssistantChat(threadId: string | null, initialDraft: string, 
   // A guard stop arrives as a data part, not an error: a chat error code, or the injection block reason.
   const [tripwireReason, setTripwireReason] = useState<string | null>(null);
   const { keys } = useModelKeys();
-  const { messages, setMessages, sendMessage, status, stop, regenerate, error } = useChat({
+  const { messages, setMessages, sendMessage, status, stop, regenerate, error, addToolApprovalResponse } = useChat({
     transport,
+    // Resends as soon as every pending approval in the last message has an answer.
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
     onData: (part) => {
       const reason = tripwireReasonOf(part);
       if (reason !== null) setTripwireReason(reason);
@@ -142,7 +157,23 @@ export function useAssistantChat(threadId: string | null, initialDraft: string, 
   function retry() {
     setWasStopped(false);
     setTripwireReason(null);
+    // A failed approval answer is resent as is (no message); regenerating would drop the answer.
+    if (lastAssistantMessageIsCompleteWithApprovalResponses({ messages })) {
+      void sendMessage(undefined, { body: { threadId } });
+      return;
+    }
     void regenerate({ body: { threadId } });
+  }
+
+  function respondToApproval({ approvalId, approved }: ApprovalResponse) {
+    setWasStopped(false);
+    setTripwireReason(null);
+    void addToolApprovalResponse({
+      id: approvalId,
+      approved,
+      reason: approved ? undefined : DECLINE_REASON,
+      options: { body: { threadId } },
+    });
   }
 
   return {
@@ -156,6 +187,7 @@ export function useAssistantChat(threadId: string | null, initialDraft: string, 
     stop: stopResponse,
     wasStopped,
     retry,
+    respondToApproval,
     errorView,
     needsKey,
     historyFailed,

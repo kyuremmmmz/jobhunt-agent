@@ -16,6 +16,11 @@ vi.mock('../../../../mastra', () => ({
   mastra: { getAgentById: () => ({ getMemory: async () => memory }) },
 }))
 vi.mock('@mastra/ai-sdk/ui', () => ({ toAISdkMessages: () => [] }))
+const removePage = vi.fn()
+vi.mock('../../../../mastra/knowledge', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  knowledge: { removePage: (...args: unknown[]) => removePage(...args) },
+}))
 
 import { GET, POST } from './route'
 import { DELETE, PATCH } from './[id]/route'
@@ -38,6 +43,8 @@ describe('thread routes', () => {
     Object.values(memory).forEach((fn) => fn.mockReset())
     authMock.mockReset()
     authMock.mockResolvedValue({ userId: 'user_1' })
+    removePage.mockReset()
+    removePage.mockResolvedValue(null)
     memory.getThreadById.mockImplementation(async ({ threadId }: { threadId: string }) =>
       threadId === 'mine' ? thread('mine', 'user_1') : threadId === 'theirs' ? thread('theirs', 'user_2') : null,
     )
@@ -79,12 +86,33 @@ describe('thread routes', () => {
     expect(memory.deleteThread).toHaveBeenCalledWith('mine')
   })
 
+  it('removes the chat takeaway page first, in the caller scope', async () => {
+    removePage.mockImplementation(async () => {
+      expect(memory.deleteThread).not.toHaveBeenCalled()
+      return { id: 'p1' }
+    })
+    const res = await DELETE(new Request('http://localhost/x', { method: 'DELETE' }), idContext('mine'))
+    expect(res.status).toBe(200)
+    expect(removePage).toHaveBeenCalledWith({ scope: 'resource:user_1', path: 'chats/mine' })
+    expect(memory.deleteThread).toHaveBeenCalledWith('mine')
+  })
+
+  it('keeps the thread and answers 500 when the takeaway page cannot be removed', async () => {
+    removePage.mockRejectedValue(new Error('storage down'))
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await DELETE(new Request('http://localhost/x', { method: 'DELETE' }), idContext('mine'))
+    expect(res.status).toBe(500)
+    expect(memory.deleteThread).not.toHaveBeenCalled()
+    logged.mockRestore()
+  })
+
   it('answers 404 deleting another user thread or a missing one', async () => {
     for (const id of ['theirs', 'nope']) {
       const res = await DELETE(new Request('http://localhost/x', { method: 'DELETE' }), idContext(id))
       expect(res.status).toBe(404)
     }
     expect(memory.deleteThread).not.toHaveBeenCalled()
+    expect(removePage).not.toHaveBeenCalled()
   })
 
   it('answers 404 for history of a foreign or missing thread', async () => {

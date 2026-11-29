@@ -2,15 +2,20 @@ import type { UIMessage } from 'ai';
 import { MessageResponse } from '@/components/ai-elements/message';
 import { JobMatchResultCard } from '@/entities/job';
 import { AssistantAvatar } from '@/shared/ui';
+import type { ApprovalResponse } from '../lib/approvalRequest';
 import { groupMessageParts } from '../lib/groupMessageParts';
+import { ApprovalCard } from './ApprovalCard';
 import { ToolActivity } from './ToolActivity';
 
 type ChatMessageProps = {
   message: UIMessage;
   isStreaming: boolean;
+  /** A request is in flight (an approval answer shows as pending meanwhile). */
+  isBusy: boolean;
+  onApprovalResponse: (response: ApprovalResponse) => void;
 };
 
-export function ChatMessage({ message, isStreaming }: ChatMessageProps) {
+export function ChatMessage({ message, isStreaming, isBusy, onApprovalResponse }: ChatMessageProps) {
   const blocks = groupMessageParts(message);
   if (blocks.length === 0) return null;
 
@@ -36,6 +41,11 @@ export function ChatMessage({ message, isStreaming }: ChatMessageProps) {
             );
           }
           if (block.kind === 'match') return <JobMatchResultCard key={block.key} result={block.result} />;
+          if (block.kind === 'approval') {
+            return (
+              <ApprovalCard key={block.key} request={block.request} isSending={isBusy} onRespond={onApprovalResponse} />
+            );
+          }
           if (block.kind === 'note') {
             return (
               <p key={block.key} className="text-xs text-muted-foreground">

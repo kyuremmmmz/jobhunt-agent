@@ -46,7 +46,13 @@ export function ChatThread({ threadId, initialDraft, notice, handoff, onTurnFini
             <ChatEmptyState onPick={chat.setDraft} />
           ) : (
             chat.messages.map((message) => (
-              <ChatMessage key={message.id} message={message} isStreaming={chat.status === 'streaming' && message.id === lastId} />
+              <ChatMessage
+                key={message.id}
+                message={message}
+                isStreaming={chat.status === 'streaming' && message.id === lastId}
+                isBusy={chat.isBusy}
+                onApprovalResponse={chat.respondToApproval}
+              />
             ))
           )}
           <ChatStatusLine chat={chat} />

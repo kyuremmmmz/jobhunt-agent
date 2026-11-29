@@ -10,6 +10,7 @@ import {
   MODEL_KEYS_CONTEXT_KEY,
   type GetModelKeys,
 } from '../../../mastra/models/resolveModels'
+import { needsApproval } from '../../../mastra/tools/needsApproval'
 import type { StoredModelKey } from '../../../shared/model/modelKey'
 import { guardSignedIn } from '../_lib/guardSignedIn'
 import { guardUserId } from '../_lib/guardUserId'
@@ -17,13 +18,17 @@ import { mintConvexToken } from '../_lib/convexToken'
 import { createResumeDeps } from '../brain/_lib/resumeDeps'
 import { ensureResume } from '../brain/_lib/syncResume'
 import { createModelSwitchTransform } from './_lib/modelSwitch'
-import { getChatMemory, loadOwnedThread, titleFrom } from './_lib/threads'
+import { approvalTargetsOf } from './_lib/approvals'
+import { getChatMemory, isSuspendedOnThread, loadOwnedThread, titleFrom } from './_lib/threads'
 import { ModelKeyStoreUnavailable, readModelKeys } from '../_lib/modelKeyStore'
 
 type ChatStreamParams = Parameters<typeof handleChatStream>[0]['params']
 
 // Registry key from src/mastra/index.ts; used by both the stream and the history load.
 const AGENT_ID = 'assistantAgent'
+
+// Caps model calls per turn so the assistant can't loop through tools on the user's tokens.
+const MAX_STEPS_PER_TURN = 8
 
 /** The user's saved keys, or the error Response to send back (409 none saved, 503 Clerk down). */
 async function loadModelKeys(userId: string): Promise<StoredModelKey[] | Response> {
@@ -49,7 +54,8 @@ function toClientError(error: unknown): string {
 }
 
 // Allowlist of what useChat sends and we use. Zod strips every other key, so a client cannot
-// reach Mastra execution options (resourceId, maxSteps, requestContext, ...).
+// reach Mastra execution options (resourceId, maxSteps, requestContext, resumeData, runId, ...).
+// An Approve / Decline answer needs nothing extra: it rides inside `messages` as a tool part.
 const ChatBodySchema = z.object({
   messages: z.array(z.unknown()).min(1),
   id: z.string().optional(),
@@ -91,6 +97,12 @@ export async function POST(req: Request) {
   if (!threadId) return notFound()
   const thread = await loadOwnedThread(userId, threadId)
   if (!thread) return notFound()
+  // An approval answer resumes a run named by the client; it must be suspended on this thread.
+  // Its own 404 body, so the client doesn't treat a stale answer as a deleted thread and navigate away.
+  const approvals = approvalTargetsOf(messages)
+  if (approvals.length > 0 && !(await isSuspendedOnThread(approvals, threadId, userId))) {
+    return NextResponse.json({ code: 'APPROVAL_NOT_FOUND' }, { status: 404 })
+  }
   if (!thread.title?.trim()) {
     const memory = await getChatMemory()
     await memory?.updateThread({ id: threadId, title: titleFrom(firstUserText(messages)) })
@@ -121,6 +133,9 @@ export async function POST(req: Request) {
         thread: threadId,
         resource: userId,
       },
+      maxSteps: MAX_STEPS_PER_TURN,
+      // matchJob and Knowledge delete / move / merge pause for the user's Approve / Decline.
+      requireToolApproval: needsApproval,
     } as ChatStreamParams,
   })
   return createUIMessageStreamResponse({ stream })

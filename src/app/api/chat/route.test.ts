@@ -3,7 +3,12 @@ import type { RequestContext } from '@mastra/core/request-context'
 import type { ChunkType, MastraStreamTransform } from '@mastra/core/stream'
 
 type StreamOptions = {
-  params: { requestContext: RequestContext; memory: Record<string, unknown> }
+  params: {
+    requestContext: RequestContext
+    memory: Record<string, unknown>
+    requireToolApproval?: unknown
+    maxSteps?: number
+  }
   onError: (error: unknown) => string
   experimentalTransform: MastraStreamTransform
 }
@@ -32,12 +37,14 @@ const memory = {
   getThreadById: vi.fn(),
   updateThread: vi.fn(),
 }
+const listSuspendedRuns = vi.fn()
 vi.mock('../../../mastra', () => ({
-  mastra: { getAgentById: () => ({ getMemory: async () => memory }) },
+  mastra: { getAgentById: () => ({ getMemory: async () => memory, listSuspendedRuns }) },
 }))
 
 import { POST } from './route'
 import { MODEL_KEYS_CONTEXT_KEY } from '../../../mastra/models/resolveModels'
+import { needsApproval } from '../../../mastra/tools/needsApproval'
 
 const RAW_KEY = 'sk-secret-key-abcd1234'
 
@@ -66,6 +73,27 @@ function ownedThread(title?: string) {
   }
 }
 
+/** The assistant message useChat resends after Approve: its tool part carries the approval answer. */
+function approvalMessage(approvalId: string) {
+  return {
+    id: 'a1',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool-matchJob',
+        toolCallId: 'call_1',
+        state: 'approval-responded',
+        input: { jobPosting: 'Dev at Acme' },
+        approval: { id: approvalId, approved: true },
+      },
+    ],
+  }
+}
+
+function suspendedRun(runId: string, toolCallId: string) {
+  return { runId, status: 'suspended', toolCalls: [{ toolCallId, requiresApproval: true }] }
+}
+
 function lastStreamOptions(): StreamOptions {
   return handleChatStream.mock.calls.at(-1)?.[0] as StreamOptions
 }
@@ -77,6 +105,8 @@ describe('POST /api/chat', () => {
     handleChatStream.mockReset()
     memory.getThreadById.mockReset()
     memory.updateThread.mockReset()
+    listSuspendedRuns.mockReset()
+    listSuspendedRuns.mockResolvedValue({ runs: [], total: 0 })
     memory.getThreadById.mockImplementation(async ({ threadId }: { threadId: string }) =>
       threadId === 'mine' ? ownedThread('Existing') : threadId === 'theirs' ? { ...ownedThread('x'), id: 'theirs', resourceId: 'user_2' } : null,
     )
@@ -163,9 +193,52 @@ describe('POST /api/chat', () => {
       }),
     )
     const { params } = lastStreamOptions()
-    expect(Object.keys(params).sort()).toEqual(['id', 'memory', 'messages', 'requestContext', 'trigger'])
+    expect(Object.keys(params).sort()).toEqual([
+      'id',
+      'maxSteps',
+      'memory',
+      'messages',
+      'requestContext',
+      'requireToolApproval',
+      'trigger',
+    ])
     expect(params.memory).toEqual({ thread: 'mine', resource: 'user_1' })
     expect(params.requestContext.get('evil')).toBeUndefined()
+  })
+
+  it('caps each turn at 8 steps and asks before risky tools', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    await POST(chatRequest())
+    const { params } = lastStreamOptions()
+    expect(params.maxSteps).toBe(8)
+    expect(params.requireToolApproval).toBe(needsApproval)
+  })
+
+  it('answers 404 to an approval response for a foreign thread, before Mastra runs', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    listSuspendedRuns.mockResolvedValue({ runs: [suspendedRun('run_theirs', 'call_1')], total: 1 })
+    const res = await POST(chatRequest({ threadId: 'theirs', messages: [approvalMessage('run_theirs::call_1')] }))
+    expect(res.status).toBe(404)
+    expect(handleChatStream).not.toHaveBeenCalled()
+  })
+
+  it('answers 404 to an approval response whose run is not suspended on the owned thread', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    listSuspendedRuns.mockResolvedValue({ runs: [suspendedRun('run_mine', 'call_1')], total: 1 })
+    const res = await POST(chatRequest({ messages: [approvalMessage('run_theirs::call_1')] }))
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ code: 'APPROVAL_NOT_FOUND' })
+    expect(listSuspendedRuns).toHaveBeenCalledWith({ threadId: 'mine', resourceId: 'user_1' })
+    expect(handleChatStream).not.toHaveBeenCalled()
+  })
+
+  it('streams an approval response for a run suspended on the owned thread', async () => {
+    readModelKeys.mockResolvedValue([storedKey])
+    listSuspendedRuns.mockResolvedValue({ runs: [suspendedRun('run_mine', 'call_1')], total: 1 })
+    const message = approvalMessage('run_mine::call_1')
+    const res = await POST(chatRequest({ messages: [message], trigger: 'submit-message' }))
+    expect(res.status).toBe(200)
+    expect(lastStreamOptions().params).toMatchObject({ messages: [message], memory: { thread: 'mine', resource: 'user_1' } })
   })
 
   it('answers 400 INVALID_INPUT for empty messages', async () => {

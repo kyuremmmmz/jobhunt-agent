@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { mastra } from '../../../../../mastra'
+import { chatPath, knowledge, userScope } from '../../../../../mastra/knowledge'
 import { guardUserId } from '../../../_lib/guardUserId'
 import { getChatMemory, loadOwnedThread, titleFrom } from '../../_lib/threads'
+
+// Importing the Mastra instance registers `knowledge` on it, which gives it the storage.
+void mastra
 
 type ThreadRouteContext = {
   params: Promise<{ id: string }>
@@ -37,6 +42,14 @@ export async function DELETE(req: Request, context: ThreadRouteContext): Promise
 
   const owned = await loadOwnedThread(session.userId, id)
   if (!owned) return notFound()
+  // Takeaway page first: if it can't go, the thread stays, so nothing is half-deleted and a retry
+  // removes both. A missing page resolves to null, which is fine.
+  try {
+    await knowledge.removePage({ scope: userScope(session.userId), path: chatPath(id) })
+  } catch {
+    console.error('chat takeaway removal failed')
+    return NextResponse.json({ code: 'TAKEAWAY_REMOVE_FAILED' }, { status: 500 })
+  }
   const memory = await getChatMemory()
   await memory?.deleteThread(id)
   return NextResponse.json({ ok: true })
