@@ -3,9 +3,9 @@
 import { useRef } from 'react';
 import { FileText, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DEMO_TIME_ZONE } from '@/shared/config/demo';
+import { DISPLAY_TIME_ZONE } from '@/shared/config/time';
 import { formatDate } from '@/shared/lib/date';
-import { RESUME_ACCEPT } from '../config/demoSettings';
+import { RESUME_ACCEPT } from '../config/settingsOptions';
 import type { ResumeFile } from '../model/types';
 
 type ResumeRowProps = {
@@ -27,7 +27,7 @@ export function ResumeRow({ resume, onReplace }: ResumeRowProps) {
           {resume ? (
             <>
               <p className="truncate text-sm font-medium">{resume.fileName}</p>
-              <p className="text-xs text-muted-foreground tabular-nums">Updated {formatDate(resume.updatedAt, DEMO_TIME_ZONE)}</p>
+              <p className="text-xs text-muted-foreground tabular-nums">Updated {formatDate(resume.updatedAt, DISPLAY_TIME_ZONE)}</p>
             </>
           ) : (
             <p className="text-sm text-ink-secondary">No resume yet. Add one so matches can be scored.</p>

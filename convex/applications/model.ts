@@ -1,8 +1,10 @@
-import { v } from 'convex/values';
-import type { Doc } from '../_generated/dataModel';
+import { v, type Infer } from 'convex/values';
+import type { Doc, Id } from '../_generated/dataModel';
 import { nullableString } from '../lib/validators';
 
 export type ApplicationDoc = Doc<'applications'>;
+export type ApplicationId = Id<'applications'>;
+export type TimelineEventDoc = Doc<'applicationTimelineEvents'>;
 export type ApplicationInterview = NonNullable<ApplicationDoc['interview']>;
 
 export const applicationStage = v.union(
@@ -46,6 +48,8 @@ export const applicationDetail = applicationSummary.extend({
   checklist: v.array(checklistItem),
   timeline: v.array(timelineEvent),
 });
+
+export type ApplicationDetail = Infer<typeof applicationDetail>;
 
 export const createApplicationArgs = applicationSummary.omit('id');
 export const setApplicationStageArgs = v.object({ applicationId: v.id('applications'), stage: applicationStage });

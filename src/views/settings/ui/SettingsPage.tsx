@@ -1,6 +1,6 @@
 'use client';
 
-import { DemoDataTag, PageHeader } from '@/shared/ui';
+import { PageHeader } from '@/shared/ui';
 import { useSettingsForm } from '../hooks/useSettingsForm';
 import { NotificationsSection } from './NotificationsSection';
 import { PreferencesSection } from './PreferencesSection';
@@ -15,7 +15,6 @@ export function SettingsPage() {
       <PageHeader
         title="Settings"
         description="Your profile, resume, and what counts as a good match."
-        actions={<DemoDataTag />}
       />
       <form
         noValidate

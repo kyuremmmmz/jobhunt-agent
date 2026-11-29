@@ -1,2 +1,2 @@
-// The fictional demo user's time zone; every demo date renders in it.
-export const DEMO_TIME_ZONE = 'Asia/Manila';
+// Dates render in one fixed zone so server and client produce the same text (no hydration mismatch).
+export const DISPLAY_TIME_ZONE = 'Asia/Manila';

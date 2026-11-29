@@ -1,5 +1,4 @@
 import { cn } from '@/lib/utils';
-import { DemoDataTag } from '@/shared/ui';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { JobsSort, JobsTab } from '../lib/filterJobs';
 import type { JobsBrowserState } from '../hooks/useJobsBrowser';
@@ -8,7 +7,6 @@ type JobsToolbarProps = {
   view: JobsBrowserState['view'];
   counts: JobsBrowserState['counts'];
   resultCount: number;
-  isDemo: boolean;
 };
 
 function isSort(value: string): value is JobsSort {
@@ -76,16 +74,13 @@ function SortSelect({ view }: SortSelectProps) {
   );
 }
 
-export function JobsToolbar({ view, counts, resultCount, isDemo }: JobsToolbarProps) {
+export function JobsToolbar({ view, counts, resultCount }: JobsToolbarProps) {
   // Postings are always newest first, so sorting only applies to matches.
   const showSort = view.tab !== 'postings';
 
   return (
     <div className="flex flex-col-reverse gap-2 border-b sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-      <div className="flex items-center gap-4">
-        <JobsTabs view={view} counts={counts} />
-        {isDemo && <DemoDataTag />}
-      </div>
+      <JobsTabs view={view} counts={counts} />
       <div className="flex items-center justify-between gap-3 sm:pb-2">
         <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
           {resultCount} shown

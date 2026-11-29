@@ -39,10 +39,10 @@ export const SUPPORT_TOPICS: SupportTopic[] = [
     link: { href: '/chat', label: 'Open the AI assistant' },
   },
   {
-    id: 'demo-data',
-    question: 'Why does the workspace say “Demo data”?',
+    id: 'what-is-saved',
+    question: 'Which changes are saved?',
     answer:
-      'The jobs, applications, and profile you see are fictional samples. Changes you make on those pages last until you reload.',
+      'Job postings, matches, and applications come from your account. Saving a match, editing an application, and your settings are not stored yet, so those changes last until you reload.',
   },
 ];
 

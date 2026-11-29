@@ -1,15 +1,21 @@
 import { useState } from 'react';
-import type { ApplicationDetail, ApplicationStage } from '@/entities/application';
+import { useApplications, type ApplicationDetail, type ApplicationStage } from '@/entities/application';
 import type { NewApplication } from '@/features/add-application';
-import { DEMO_TIME_ZONE } from '@/shared/config/demo';
-import { DEMO_APPLICATIONS } from '../config/demoApplications';
+import { DISPLAY_TIME_ZONE } from '@/shared/config/time';
 import { changeStage, createApplication } from '../lib/applicationChanges';
 
 export type StageFilter = ApplicationStage | 'ALL';
 
-// Backend handoff point: the list and every update below become Convex queries/mutations.
+type ApplicationsChange = (previous: ApplicationDetail[]) => ApplicationDetail[];
+
+const NO_APPLICATIONS: ApplicationDetail[] = [];
+
 export function useApplicationsPage() {
-  const [applications, setApplications] = useState<ApplicationDetail[]>(DEMO_APPLICATIONS);
+  const remote = useApplications();
+  const loaded = remote.status === 'ready' ? remote.data : NO_APPLICATIONS;
+  // Edits aren't stored yet: they last for this visit, starting from the real list.
+  const [edited, setEdited] = useState<ApplicationDetail[] | null>(null);
+  const applications = edited ?? loaded;
   const [stageFilter, setStageFilter] = useState<StageFilter>('ALL');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -17,8 +23,12 @@ export function useApplicationsPage() {
   const visible = stageFilter === 'ALL' ? applications : applications.filter((a) => a.stage === stageFilter);
   const selected = visible.find((a) => a.id === selectedId) ?? visible[0];
 
+  function edit(change: ApplicationsChange) {
+    setEdited((previous) => change(previous ?? loaded));
+  }
+
   function update(id: string, change: (application: ApplicationDetail) => ApplicationDetail) {
-    setApplications((previous) => previous.map((a) => (a.id === id ? change(a) : a)));
+    edit((previous) => previous.map((a) => (a.id === id ? change(a) : a)));
   }
 
   function setStage(id: string, stage: ApplicationStage) {
@@ -34,7 +44,7 @@ export function useApplicationsPage() {
 
   function add(application: NewApplication) {
     const created = createApplication(application, new Date().toISOString());
-    setApplications((previous) => [created, ...previous]);
+    edit((previous) => [created, ...previous]);
     setStageFilter('ALL');
     setSelectedId(created.id);
   }
@@ -45,8 +55,9 @@ export function useApplicationsPage() {
   }
 
   return {
-    isDemo: true,
-    timeZone: DEMO_TIME_ZONE,
+    status: remote.status,
+    hasUnsavedEdits: edited !== null,
+    timeZone: DISPLAY_TIME_ZONE,
     total: applications.length,
     visible,
     selected,

@@ -14,4 +14,5 @@ export {
   stageTone,
   type StageTone,
 } from './lib/stage';
+export { useApplications, type ApplicationsState } from './hooks/useApplications';
 export { StageBadge } from './ui/StageBadge';

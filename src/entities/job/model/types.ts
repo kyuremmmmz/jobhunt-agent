@@ -67,3 +67,8 @@ export type JobPostingsState = {
   status: JobPostingsStatus;
   loadMore: () => void;
 };
+
+// A saved match as the Jobs page reads it (mirrors jobMatchCard in convex/jobMatches/model.ts).
+export type JobMatch = JobMatchDetail & {
+  saved: boolean;
+};
