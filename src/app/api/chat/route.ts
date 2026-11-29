@@ -13,6 +13,9 @@ import {
 import type { StoredModelKey } from '../../../shared/model/modelKey'
 import { guardSignedIn } from '../_lib/guardSignedIn'
 import { guardUserId } from '../_lib/guardUserId'
+import { mintConvexToken } from '../_lib/convexToken'
+import { createResumeDeps } from '../brain/_lib/resumeDeps'
+import { ensureResume } from '../brain/_lib/syncResume'
 import { createModelSwitchTransform } from './_lib/modelSwitch'
 import { getChatMemory, loadOwnedThread, titleFrom } from './_lib/threads'
 import { ModelKeyStoreUnavailable, readModelKeys } from '../_lib/modelKeyStore'
@@ -92,17 +95,13 @@ export async function POST(req: Request) {
     const memory = await getChatMemory()
     await memory?.updateThread({ id: threadId, title: titleFrom(firstUserText(messages)) })
   }
+  // A new chat should know a resume uploaded before the brain existed; best effort, 5 s cap, never throws.
+  const getConvexToken = (): Promise<string | null> => mintConvexToken({ sessionClaims, getToken })
+  await ensureResume(createResumeDeps(getConvexToken), userId)
   // Built server-side and passed after the body spread, so a client-sent requestContext is overwritten.
   // Holds getters, never the token or the keys; tools and agents call them on demand.
   const requestContext = new RequestContext()
-  requestContext.set('getConvexToken', (): Promise<string | null> =>
-    // Same choice as convex/react-clerk: Convex integration (aud=convex) vs the 'convex' JWT template.
-    // Mint fresh: a bare getToken() returns the request's session token (<=60s old), which can expire
-    // before the save runs. Errors propagate so saveMatchQuietly logs them.
-    sessionClaims?.aud === 'convex'
-      ? getToken({ expiresInSeconds: 120 })
-      : getToken({ template: 'convex' }),
-  )
+  requestContext.set('getConvexToken', getConvexToken)
   // Keys were read once above; every agent and guard in this request resolves models from this getter.
   const getModelKeys: GetModelKeys = async () => keys
   requestContext.set(MODEL_KEYS_CONTEXT_KEY, getModelKeys)

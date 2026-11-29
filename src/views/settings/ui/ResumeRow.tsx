@@ -21,6 +21,21 @@ const STATUS_TEXT: Record<ResumeState, string> = {
   failed: "Couldn't upload. Check your connection and try again.",
 };
 
+const BRAIN_READABLE_TEXT = 'The assistant can read this';
+const BRAIN_UNREADABLE_TEXT = "Couldn't read this file; upload a PDF or DOCX so the assistant can use it.";
+
+function BrainStatusLine({ form }: ResumeRowProps) {
+  const { brainResume } = form;
+  if (!form.values.resume || brainResume.status !== 'ready') return null;
+  if (brainResume.data === 'ready') {
+    return <p role="status" className="text-xs text-muted-foreground">{BRAIN_READABLE_TEXT}</p>;
+  }
+  if (brainResume.data === 'unreadable') {
+    return <p role="status" className="text-xs text-destructive">{BRAIN_UNREADABLE_TEXT}</p>;
+  }
+  return null;
+}
+
 function ReplaceResumeDialog({ form }: ResumeRowProps) {
   const current = form.values.resume?.fileName ?? 'your resume';
   const next = form.replacement?.name ?? 'the new file';
@@ -104,6 +119,7 @@ export function ResumeRow({ form }: ResumeRowProps) {
       >
         {STATUS_TEXT[status]}
       </p>
+      <BrainStatusLine form={form} />
       <ReplaceResumeDialog form={form} />
     </div>
   );

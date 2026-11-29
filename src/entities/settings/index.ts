@@ -1,4 +1,5 @@
 export type {
+  BrainResumeStatus,
   NotificationKey,
   ResumeFile,
   ResumeUploadOutcome,
@@ -8,3 +9,4 @@ export type {
 } from './model/types';
 export { useSettings, type SettingsState } from './hooks/useSettings';
 export { useSettingsMutations, type SettingsMutations } from './hooks/useSettingsMutations';
+export { useBrainResume, type BrainResume, type BrainResumeState } from './hooks/useBrainResume';
