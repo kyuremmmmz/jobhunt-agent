@@ -3,6 +3,7 @@ import { EligibilityBadge, formatJobMeta, type JobMatchDetail } from '@/entities
 import { cn } from '@/lib/utils';
 import { MatchDetailBody } from './MatchDetailBody';
 import { PrepareApplicationLink } from './PrepareApplicationLink';
+import { RemoveMatchButton } from './RemoveMatchButton';
 import { SaveJobButton } from './SaveJobButton';
 
 type JobMatchCardProps = {
@@ -13,9 +14,19 @@ type JobMatchCardProps = {
   onSelect: () => void;
   onToggleExpanded: () => void;
   onToggleSaved: () => void;
+  onRemove: () => void;
 };
 
-export function JobMatchCard({ job, isSelected, isExpanded, isSaved, onSelect, onToggleExpanded, onToggleSaved }: JobMatchCardProps) {
+export function JobMatchCard({
+  job,
+  isSelected,
+  isExpanded,
+  isSaved,
+  onSelect,
+  onToggleExpanded,
+  onToggleSaved,
+  onRemove,
+}: JobMatchCardProps) {
   const detailId = `match-detail-${job.id}`;
 
   return (
@@ -64,6 +75,7 @@ export function JobMatchCard({ job, isSelected, isExpanded, isSaved, onSelect, o
           <div id={detailId} className="flex flex-col gap-6 pt-3 pb-2">
             <MatchDetailBody job={job} />
             <PrepareApplicationLink job={job} />
+            <RemoveMatchButton job={job} onRemove={onRemove} />
           </div>
         )}
       </div>

@@ -2,11 +2,12 @@ import { Building2 } from 'lucide-react';
 import { StageBadge, type ApplicationDetail } from '@/entities/application';
 import type { ApplicationsPageState } from '../hooks/useApplicationsPage';
 import { ApplicationDetailBody } from './ApplicationDetailBody';
+import { DeleteApplicationButton } from './DeleteApplicationButton';
 import { UpdateStatusMenu } from './UpdateStatusMenu';
 
 type ApplicationDetailPanelProps = {
   application: ApplicationDetail;
-  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'setStage'>;
+  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'setStage' | 'remove'>;
 };
 
 export function ApplicationDetailPanel({ application, page }: ApplicationDetailPanelProps) {
@@ -24,8 +25,9 @@ export function ApplicationDetailPanel({ application, page }: ApplicationDetailP
             {application.company}
           </p>
         </div>
-        <div className="flex">
+        <div className="flex flex-wrap gap-3">
           <UpdateStatusMenu stage={application.stage} onChange={(stage) => page.setStage(application.id, stage)} />
+          <DeleteApplicationButton application={application} onDelete={page.remove} />
         </div>
       </header>
       <div className="flex flex-col gap-6 p-6">

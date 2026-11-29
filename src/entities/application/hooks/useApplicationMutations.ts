@@ -2,7 +2,7 @@
 
 import { useMutation } from 'convex/react';
 import { api, type ApplicationId } from '@/shared/api/convex';
-import { withChecklistItemDone, withStage } from '../lib/applyApplicationChange';
+import { withChecklistItemDone, withStage, withoutApplication } from '../lib/applyApplicationChange';
 import type { ApplicationStage } from '../model/types';
 
 export type NewApplicationInput = {
@@ -21,6 +21,7 @@ export type ApplicationMutations = {
   /** Each resolves to false when the change couldn't be saved. */
   setStage: (applicationId: string, stage: ApplicationStage) => Promise<boolean>;
   setChecklistItemDone: (applicationId: string, itemId: string, done: boolean) => Promise<boolean>;
+  remove: (applicationId: string) => Promise<boolean>;
 };
 
 const LIST_ARGS = {};
@@ -51,11 +52,20 @@ function useSetChecklistMutation() {
   });
 }
 
+function useRemoveMutation() {
+  return useMutation(api.applications.mutations.remove).withOptimisticUpdate((store, args) => {
+    const current = store.getQuery(api.applications.queries.list, LIST_ARGS);
+    if (current === undefined) return;
+    store.setQuery(api.applications.queries.list, LIST_ARGS, withoutApplication(current, args.applicationId));
+  });
+}
+
 /** Changes show at once (optimistic); Convex corrects the list if a save fails. */
 export function useApplicationMutations(): ApplicationMutations {
   const createMutation = useMutation(api.applications.mutations.create);
   const setStageMutation = useSetStageMutation();
   const setChecklistMutation = useSetChecklistMutation();
+  const removeMutation = useRemoveMutation();
 
   async function create(input: NewApplicationInput): Promise<string | null> {
     try {
@@ -85,5 +95,9 @@ export function useApplicationMutations(): ApplicationMutations {
     );
   }
 
-  return { create, setStage, setChecklistItemDone };
+  function remove(applicationId: string): Promise<boolean> {
+    return savedOk(() => removeMutation({ applicationId: applicationId as ApplicationId }));
+  }
+
+  return { create, setStage, setChecklistItemDone, remove };
 }

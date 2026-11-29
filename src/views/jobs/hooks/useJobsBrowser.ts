@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useJobMatches, useJobPostings, useSetJobSaved, type JobMatch } from '@/entities/job';
+import { useJobMatches, useJobPostings, useRemoveJobMatch, useSetJobSaved, type JobMatch } from '@/entities/job';
 import { filterJobs, type JobsFilters, type JobsSort, type JobsTab } from '../lib/filterJobs';
 import { filterPostings, type PostingsCriteria } from '../lib/filterPostings';
 import { formatLoadedCount } from '../lib/formatLoadedCount';
@@ -24,6 +24,8 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
   const jobs = matches.status === 'ready' ? matches.data : NO_MATCHES;
   const feed = useJobPostings();
   const setJobSaved = useSetJobSaved();
+  const removeJobMatch = useRemoveJobMatch();
+  const [removeFailed, setRemoveFailed] = useState(false);
   const [query, setQuery] = useState(initialQuery);
   const [location, setLocation] = useState('');
   const [filters, setFilters] = useState<JobsFilters>({ eligibleOnly: false, remoteOnly: false });
@@ -55,6 +57,10 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
     saved: String(savedIds.size),
   };
 
+  function removeMatch(id: string) {
+    void removeJobMatch(id).then((removed) => setRemoveFailed(!removed));
+  }
+
   function toggleSaved(id: string) {
     setJobSaved(id, !savedIds.has(id));
   }
@@ -77,6 +83,8 @@ export function useJobsBrowser({ initialQuery, initialMatchId }: UseJobsBrowserO
     view: { tab, setTab, sort, setSort },
     isSaved: (id: string) => savedIds.has(id),
     toggleSaved,
+    removeMatch,
+    removeFailed,
     select: setSelectedId,
     toggleExpanded,
   };

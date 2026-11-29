@@ -5,6 +5,7 @@ import { err, ok, resultOf } from '../lib/result';
 import { STAGE_LABELS } from '../../src/shared/config/applicationStages';
 import {
   createApplicationArgs,
+  removeApplicationArgs,
   setApplicationStageArgs,
   setChecklistItemDoneArgs,
   type ApplicationDoc,
@@ -13,6 +14,7 @@ import {
 } from './model';
 
 const NOT_YET_APPLIED: ReadonlySet<ApplicationStage> = new Set(['SAVED', 'PREPARING']);
+const TIMELINE_DELETE_BATCH = 100;
 
 /** First time the application passes "applied", stamp the date; never overwrite it. */
 function appliedAtFor(current: string | null, stage: ApplicationStage, now: string): string | null {
@@ -26,6 +28,20 @@ async function addTimelineEvent(ctx: MutationCtx, applicationId: ApplicationId, 
     label,
     at,
   });
+}
+
+async function deleteTimeline(ctx: MutationCtx, applicationId: ApplicationId) {
+  let hasMore = true;
+  while (hasMore) {
+    const events = await ctx.db
+      .query('applicationTimelineEvents')
+      .withIndex('by_applicationId', (q) => q.eq('applicationId', applicationId))
+      .take(TIMELINE_DELETE_BATCH);
+    for (const event of events) {
+      await ctx.db.delete('applicationTimelineEvents', event._id);
+    }
+    hasMore = events.length === TIMELINE_DELETE_BATCH;
+  }
 }
 
 /** The caller's application, or null when it is missing or someone else's. */
@@ -99,6 +115,23 @@ export const setChecklistItemDone = mutation({
     const checklist = application.checklist.map((item) => (item.id === itemId ? { ...item, done } : item));
     await ctx.db.patch('applications', applicationId, { checklist });
 
+    return ok(null);
+  },
+});
+
+/** Deletes the application and its timeline together. */
+export const remove = mutation({
+  args: removeApplicationArgs,
+  returns: resultOf(v.null()),
+  handler: async (ctx, { applicationId }) => {
+    const owner = await getOwner(ctx);
+    if (!owner) return err('UNAUTHENTICATED');
+
+    const application = await ownedApplication(ctx, owner, applicationId);
+    if (!application) return err('NOT_FOUND');
+
+    await deleteTimeline(ctx, applicationId);
+    await ctx.db.delete('applications', applicationId);
     return ok(null);
   },
 });

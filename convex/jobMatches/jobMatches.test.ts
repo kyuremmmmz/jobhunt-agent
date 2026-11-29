@@ -193,3 +193,28 @@ describe('jobMatches.setSaved', () => {
     expect(row?.saved).toBe(false);
   });
 });
+
+describe('jobMatches.remove', () => {
+  it("deletes the owner's match", async () => {
+    const t = convexTest(schema, modules);
+    const owner = t.withIdentity({ tokenIdentifier: 'owner' });
+    const id = dataOf(await owner.mutation(api.jobMatches.mutations.save, { match: match() }));
+
+    const result = await owner.mutation(api.jobMatches.mutations.remove, { jobMatchId: id });
+
+    expect(result).toEqual({ ok: true, data: null });
+    expect(await t.run((ctx) => ctx.db.get(id))).toBeNull();
+  });
+
+  it("refuses another owner's match as not found", async () => {
+    const t = convexTest(schema, modules);
+    const id = dataOf(await t.withIdentity({ tokenIdentifier: 'owner' }).mutation(api.jobMatches.mutations.save, { match: match() }));
+
+    const result = await t
+      .withIdentity({ tokenIdentifier: 'intruder' })
+      .mutation(api.jobMatches.mutations.remove, { jobMatchId: id });
+
+    expect(result).toEqual({ ok: false, error: 'NOT_FOUND' });
+    expect(await t.run((ctx) => ctx.db.get(id))).not.toBeNull();
+  });
+});

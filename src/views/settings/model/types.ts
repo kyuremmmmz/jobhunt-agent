@@ -2,4 +2,4 @@ export type SettingsErrors = Partial<Record<'fullName' | 'minSalary' | 'arrangem
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'invalid' | 'failed';
 
-export type ResumeState = 'idle' | 'uploading' | 'invalid' | 'failed';
+export type ResumeState = 'idle' | 'uploading' | 'removing' | 'invalid' | 'failed' | 'removeFailed';

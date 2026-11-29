@@ -14,6 +14,7 @@ export type {
 export { POSTINGS_PAGE_SIZE } from './config/postings';
 export { useJobMatches, type JobMatchesState } from './hooks/useJobMatches';
 export { useJobPostings } from './hooks/useJobPostings';
+export { useRemoveJobMatch, type RemoveJobMatch } from './hooks/useRemoveJobMatch';
 export { useSetJobSaved, type SetJobSaved } from './hooks/useSetJobSaved';
 export { formatPostedAgo } from './lib/formatPostedAgo';
 export { formatJobMeta } from './lib/formatJobMeta';

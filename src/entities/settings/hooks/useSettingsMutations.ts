@@ -13,12 +13,15 @@ export type SettingsMutations = {
   /** Resolves to false when the settings couldn't be saved. */
   save: (input: SettingsInput) => Promise<boolean>;
   uploadResume: (file: File) => Promise<ResumeUploadOutcome>;
+  /** Resolves to false when the resume couldn't be removed. */
+  removeResume: () => Promise<boolean>;
 };
 
 export function useSettingsMutations(): SettingsMutations {
   const saveMutation = useMutation(api.settings.mutations.save);
   const uploadUrlMutation = useMutation(api.settings.mutations.generateResumeUploadUrl);
   const setResumeMutation = useMutation(api.settings.mutations.setResume);
+  const removeResumeMutation = useMutation(api.settings.mutations.removeResume);
 
   async function save(input: SettingsInput): Promise<boolean> {
     try {
@@ -50,5 +53,13 @@ export function useSettingsMutations(): SettingsMutations {
     }
   }
 
-  return { save, uploadResume };
+  async function removeResume(): Promise<boolean> {
+    try {
+      return (await removeResumeMutation({})).ok;
+    } catch {
+      return false;
+    }
+  }
+
+  return { save, uploadResume, removeResume };
 }

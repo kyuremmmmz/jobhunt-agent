@@ -4,11 +4,12 @@ import { cn } from '@/lib/utils';
 import { formatDate } from '@/shared/lib/date';
 import type { ApplicationsPageState } from '../hooks/useApplicationsPage';
 import { ApplicationDetailBody } from './ApplicationDetailBody';
+import { DeleteApplicationButton } from './DeleteApplicationButton';
 import { UpdateStatusMenu } from './UpdateStatusMenu';
 
 type ApplicationCardProps = {
   application: ApplicationDetail;
-  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'setStage' | 'expandedId' | 'toggleExpanded'>;
+  page: Pick<ApplicationsPageState, 'timeZone' | 'toggleChecklistItem' | 'setStage' | 'expandedId' | 'toggleExpanded' | 'remove'>;
 };
 
 export function ApplicationCard({ application, page }: ApplicationCardProps) {
@@ -33,8 +34,9 @@ export function ApplicationCard({ application, page }: ApplicationCardProps) {
             {application.appliedAt ? `Applied ${formatDate(application.appliedAt, page.timeZone)}` : 'Not applied yet'}
           </span>
         </div>
-        <div className="flex">
+        <div className="flex flex-wrap gap-3">
           <UpdateStatusMenu stage={application.stage} onChange={(stage) => page.setStage(application.id, stage)} />
+          <DeleteApplicationButton application={application} onDelete={page.remove} />
         </div>
       </div>
       <div className="border-t px-4 py-2 sm:px-5">

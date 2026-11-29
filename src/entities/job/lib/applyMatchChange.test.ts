@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueryResult } from '@/shared/model/queryState';
 import type { JobMatch } from '../model/types';
-import { withSavedFlag } from './withSavedFlag';
+import { withSavedFlag, withoutMatch } from './applyMatchChange';
 
 function match(id: string, saved: boolean): JobMatch {
   return {
@@ -43,5 +43,15 @@ describe('withSavedFlag', () => {
     const list: QueryResult<JobMatch[]> = { ok: false, error: 'UNAUTHENTICATED' };
 
     expect(withSavedFlag(list, 'a', true)).toBe(list);
+  });
+});
+
+describe('withoutMatch', () => {
+  it('drops the targeted match', () => {
+    const list: QueryResult<JobMatch[]> = { ok: true, data: [match('a', false), match('b', true)] };
+
+    const next = withoutMatch(list, 'a');
+
+    expect(next.ok && next.data.map((item) => item.id)).toEqual(['b']);
   });
 });

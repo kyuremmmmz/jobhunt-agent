@@ -255,3 +255,35 @@ describe('applications.setChecklistItemDone', () => {
     expect(result).toEqual({ ok: false, error: 'NOT_FOUND' });
   });
 });
+
+describe('applications.remove', () => {
+  it('deletes the application and its timeline', async () => {
+    const t = createTest();
+    const id = await createAs(t, 'APPLIED');
+
+    const result = await t.withIdentity(OWNER).mutation(api.applications.mutations.remove, { applicationId: id });
+
+    expect(result).toEqual({ ok: true, data: null });
+    expect(await readApplication(t, id)).toBeNull();
+    expect(await timelineLabels(t, id)).toEqual([]);
+  });
+
+  it("refuses another owner's application as not found", async () => {
+    const t = createTest();
+    const id = await createAs(t, 'APPLIED');
+
+    const result = await t.withIdentity(INTRUDER).mutation(api.applications.mutations.remove, { applicationId: id });
+
+    expect(result).toEqual({ ok: false, error: 'NOT_FOUND' });
+    expect(await readApplication(t, id)).not.toBeNull();
+  });
+
+  it('rejects signed-out callers', async () => {
+    const t = createTest();
+    const id = await createAs(t, 'APPLIED');
+
+    const result = await t.mutation(api.applications.mutations.remove, { applicationId: id });
+
+    expect(result).toEqual({ ok: false, error: 'UNAUTHENTICATED' });
+  });
+});

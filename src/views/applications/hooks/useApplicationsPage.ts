@@ -39,6 +39,10 @@ export function useApplicationsPage() {
     void mutations.setChecklistItemDone(id, itemId, !item.done).then(report);
   }
 
+  function remove(id: string) {
+    void mutations.remove(id).then(report);
+  }
+
   async function add(application: NewApplication) {
     const createdId = await mutations.create(application);
     report(createdId !== null);
@@ -66,6 +70,7 @@ export function useApplicationsPage() {
     toggleExpanded,
     setStage,
     toggleChecklistItem,
+    remove,
     add,
   };
 }

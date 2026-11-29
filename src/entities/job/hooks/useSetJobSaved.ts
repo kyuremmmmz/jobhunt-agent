@@ -2,7 +2,7 @@
 
 import { useMutation } from 'convex/react';
 import { api, type JobMatchId } from '@/shared/api/convex';
-import { withSavedFlag } from '../lib/withSavedFlag';
+import { withSavedFlag } from '../lib/applyMatchChange';
 
 export type SetJobSaved = (jobMatchId: string, saved: boolean) => void;
 

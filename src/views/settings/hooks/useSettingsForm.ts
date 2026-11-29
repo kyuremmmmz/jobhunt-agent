@@ -65,6 +65,12 @@ export function useSettingsForm() {
     setResumeState(outcome === 'saved' ? 'idle' : outcome);
   }
 
+  async function removeResume() {
+    setResumeState('removing');
+    const isRemoved = await mutations.removeResume();
+    setResumeState(isRemoved ? 'idle' : 'removeFailed');
+  }
+
   async function save() {
     const nextErrors = validateSettings(values);
     setErrors(nextErrors);
@@ -100,6 +106,7 @@ export function useSettingsForm() {
     toggleArrangement,
     setNotification,
     replaceResume,
+    removeResume,
     save,
     discard,
   };

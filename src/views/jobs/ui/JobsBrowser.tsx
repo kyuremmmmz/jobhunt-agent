@@ -39,6 +39,11 @@ function MatchesView({ jobs }: MatchesViewProps) {
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_480px]">
+      {jobs.removeFailed && (
+        <p role="alert" className="text-sm text-destructive xl:col-span-2">
+          Couldn&apos;t remove that match. Check your connection and try again.
+        </p>
+      )}
       {jobs.visible.length === 0 ? (
         <p className={NOTICE}>{emptyMatchesText(jobs)}</p>
       ) : (
@@ -53,6 +58,7 @@ function MatchesView({ jobs }: MatchesViewProps) {
               onSelect={() => jobs.select(job.id)}
               onToggleExpanded={() => jobs.toggleExpanded(job.id)}
               onToggleSaved={() => jobs.toggleSaved(job.id)}
+              onRemove={() => jobs.removeMatch(job.id)}
             />
           ))}
         </ul>
@@ -62,6 +68,7 @@ function MatchesView({ jobs }: MatchesViewProps) {
           job={jobs.selected}
           isSaved={jobs.isSaved(jobs.selected.id)}
           onToggleSaved={() => jobs.toggleSaved(jobs.selected.id)}
+          onRemove={() => jobs.removeMatch(jobs.selected.id)}
         />
       )}
     </div>

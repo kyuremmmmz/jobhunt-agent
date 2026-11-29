@@ -146,3 +146,34 @@ describe('settings.setResume', () => {
     expect(result).toEqual({ ok: false, error: 'UNAUTHENTICATED' });
   });
 });
+
+describe('settings.removeResume', () => {
+  it('deletes the file and clears it from the profile', async () => {
+    const t = createTest();
+    const owner = t.withIdentity(OWNER);
+    const storageId = await storeFile(t, PDF);
+    await owner.mutation(api.settings.mutations.setResume, { storageId, fileName: 'resume.pdf' });
+
+    const result = await owner.mutation(api.settings.mutations.removeResume, {});
+
+    expect(result).toEqual({ ok: true, data: null });
+    expect((await readSettings(t))?.resume).toBeNull();
+    expect(await fileExists(t, storageId)).toBe(false);
+  });
+
+  it('is fine when there is no resume', async () => {
+    const t = createTest();
+
+    const result = await t.withIdentity(OWNER).mutation(api.settings.mutations.removeResume, {});
+
+    expect(result).toEqual({ ok: true, data: null });
+  });
+
+  it('rejects signed-out callers', async () => {
+    const t = createTest();
+
+    const result = await t.mutation(api.settings.mutations.removeResume, {});
+
+    expect(result).toEqual({ ok: false, error: 'UNAUTHENTICATED' });
+  });
+});

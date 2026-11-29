@@ -123,3 +123,20 @@ export const setResume = mutation({
     return ok(null);
   },
 });
+
+/** Deletes the resume file and clears it from the profile. Nothing to remove is fine. */
+export const removeResume = mutation({
+  args: {},
+  returns: resultOf(v.null()),
+  handler: async (ctx) => {
+    const owner = await getOwner(ctx);
+    if (!owner) return err('UNAUTHENTICATED');
+
+    const existing = await ownSettings(ctx, owner);
+    if (!existing?.resume) return ok(null);
+
+    await ctx.storage.delete(existing.resume.storageId);
+    await ctx.db.patch('settings', existing._id, { resume: null });
+    return ok(null);
+  },
+});

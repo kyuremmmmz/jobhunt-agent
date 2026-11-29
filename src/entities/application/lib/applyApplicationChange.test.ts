@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApplicationDetail } from '../model/types';
-import { withChecklistItemDone, withStage } from './applyApplicationChange';
+import { withChecklistItemDone, withStage, withoutApplication } from './applyApplicationChange';
 
 type ListResult =
   | { ok: true; data: ApplicationDetail[] }
@@ -47,5 +47,13 @@ describe('withChecklistItemDone', () => {
 
     expect(next.ok && next.data[0].checklist.map((item) => item.done)).toEqual([false, true]);
     expect(next.ok && next.data[1].checklist.map((item) => item.done)).toEqual([false, false]);
+  });
+});
+
+describe('withoutApplication', () => {
+  it('drops the targeted application', () => {
+    const next = withoutApplication(okList(), 'a');
+
+    expect(next.ok && next.data.map((item) => item.id)).toEqual(['b']);
   });
 });

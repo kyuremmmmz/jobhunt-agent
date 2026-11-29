@@ -49,3 +49,15 @@ export function withChecklistItemDone<T extends ChangeableApplication, E>(
     checklist: application.checklist.map((item) => (item.id === itemId ? { ...item, done } : item)),
   }));
 }
+
+/** Optimistic update for deleting an application. */
+export function withoutApplication<T extends ChangeableApplication, E>(
+  list: ApplicationList<T, E>,
+  applicationId: string,
+): ApplicationList<T, E> {
+  if (!list.ok) return list;
+  return {
+    ok: true,
+    data: list.data.filter((application) => application.id !== applicationId),
+  };
+}
