@@ -10,3 +10,4 @@ export { CardListSkeleton, PageSkeleton, SkeletonBlock } from './Skeleton';
 export { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 export { ConfirmDialog, type ConfirmDialogProps, type ConfirmTone, type ConfirmTrigger } from './ConfirmDialog';
 export { PendingLabel } from './PendingLabel';
+export { ExternalLinkDialog, type ExternalLinkDialogProps } from './ExternalLinkDialog';
