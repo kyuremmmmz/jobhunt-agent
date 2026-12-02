@@ -51,10 +51,14 @@ URL is always shown with `break-all`, so a long or misleading address stays read
 - `npx eslint <touched files>` → clean
 - `npx vitest run src/shared/lib/linkHostname.test.ts` → 4/4 passed
 - `wc -l` → ExternalLinkDialog 66 lines, useCopyText 31 lines
-- Not checked in a browser (needs a signed-in session).
+- Browser check (2026-12-02, headless Chromium via Playwright against `next dev`): the real
+  `MessageResponse` was rendered on a temporary public page (deleted afterwards), since /chat needs
+  sign-in. Light and dark at 1280px and 375px all look right: the hostname is shown, the long URL
+  wraps, and the buttons stack on mobile. Open link → new tab and the dialog closes. Escape closes it.
+  Copy link → label "Copied", clipboard has the full URL. No page errors.
 
 ## For you
-- Open a chat reply with a link and check the dialog: light and dark mode, and a phone-width window.
+- Optional: click one real AI link in /chat while signed in. The same component was checked outside chat.
 - A half-typed `linkSafety={{ enabled: true,  }}` had appeared after `{...props}` while I was editing. It
   duplicated the prop and would have overridden the custom dialog, so I removed it.
 - Optional: skip the dialog for trusted sites by adding `onLinkCheck` (returning true opens the link
